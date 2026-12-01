@@ -10,7 +10,8 @@
  * - Bullets: Specific guidelines
  *
  * Import parser ported from faf-cli 4.5.0 (The AGENTS.md Edition) via claude-faf-mcp 4.5.0;
- * landed in faf-mcp 2.0.0 (The Interop MCP for Context). Export composes faf-cli >=7.12.0 in-process.
+ * landed in faf-mcp 2.0.0 (The Interop MCP for Context). Export composes faf-cli >=8.13.0 in-process
+ * (its own writeAgentsMd).
  */
 
 import { promises as fs } from 'fs';
@@ -229,14 +230,16 @@ function createEmptyFaf(): FafFromAgents {
 /**
  * Author an AGENTS.md from .faf data (+ repo enrichment at export).
  *
- * v3.0: composes faf-cli's `renderAgentsMd` in-process (faf-cli >=7.12.0,
- * The Open Renderers Edition) — replaces
+ * Composes faf-cli's own `writeAgentsMd` in-process (faf-cli >=8.13.0;
+ * composed since 7.12.0, The Open Renderers Edition). It replaced
  * the v4.5.0-vintage section set (Project Overview / Tech Stack / Code
  * Style Guidelines / Build and Test Commands / Architecture / General
  * Instructions) with faf-cli's current shape: orientation · setup · verify
  * · where things live · conventions · three-tier Guardrails · Definition
- * of Done · When stuck · Security & secrets · Commit & PR (branch-aware) ·
- * Stack (slot-registry-driven labels). Deterministic projection from
+ * of Done · When stuck · Security & secrets · Commit & PR (branch-aware),
+ * plus Before a release and CI read from the repo (faf-cli 8.13.0). No Stack
+ * section since faf-cli 8.12.0: AGENTS.md points to project.faf for the
+ * facts. Deterministic projection from
  * curated TRUTH — facts, not freewritten prose. Human Context (who/why
  * marketing) is intentionally omitted — that belongs in README/project.faf,
  * not agent ops (matches faf-cli's own doctrine).
@@ -245,20 +248,24 @@ export async function agentsExport(
   fafContent: any,
   outputPath: string
 ): Promise<AgentsExportResult> {
-  // Composed from faf-cli (7.12.0+): the same bytes `faf export --agents`
+  // Composed from faf-cli (8.13.0+): the same bytes `faf export --agents`
   // writes. enrichFromRepo fills commands / key files / secrets from the repo
-  // (hand-authored values win); renderAgentsMd is faf-cli's renderer; the
-  // block is injected with faf-cli's injector (whole-line markers). Nothing
-  // is ported here any more — a port drifted (thinner sections, a prose
-  // decoy) and this is the fix.
-  const { renderAgentsMd, enrichFromRepo, injectFafBlock, legacyStampNoteAt } = await fafCli;
+  // (hand-authored values win); writeAgentsMd is faf-cli's own writer: it
+  // reads the repo's release gate and CI checks (8.13.0), renders, and
+  // injects the block (whole-line markers). Calling renderAgentsMd directly
+  // skipped those repo reads, so the bytes drifted from `faf export --agents`.
+  // Nothing is ported here: a port drifts, and so does a half-composed writer.
+  const { writeAgentsMd, enrichFromRepo, legacyStampNoteAt } = await fafCli;
+  // writeAgentsMd always writes <dir>/AGENTS.md, so only outputPath's folder
+  // is used, and the note and the reported path name that same file.
   const dir = path.dirname(outputPath);
+  const file = path.join(dir, 'AGENTS.md');
   // faf-cli's note when its block goes on top of older faf text (asked before
   // the write, which changes the file). root is explicit; it is faf-cli's
   // default too (the file's own folder).
-  const note = legacyStampNoteAt(outputPath, 'AGENTS.md', undefined, undefined, { root: dir });
-  injectFafBlock(outputPath, renderAgentsMd(enrichFromRepo(dir, fafContent ?? {})), undefined, undefined, { root: dir });
-  return { success: true, filePath: outputPath, warnings: note ? [note] : [] };
+  const note = legacyStampNoteAt(file, 'AGENTS.md', undefined, undefined, { root: dir });
+  writeAgentsMd(dir, enrichFromRepo(dir, fafContent ?? {}));
+  return { success: true, filePath: file, warnings: note ? [note] : [] };
 }
 
 // ============================================================================
