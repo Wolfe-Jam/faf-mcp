@@ -109,9 +109,11 @@ describe('🏁 WJTTC — P0 interop freshness (current faf-cli shape, not frozen
     expect(content).toContain('| Path | Role |');
     expect(content).toContain('| `src/index.ts` | entrypoint |');
 
-    // Slot-registry-driven stack labels (composed via faf-cli's real
-    // SLOT_BY_PATH, not a hand-picked label map).
-    expect(content).toMatch(/CI\/CD/);
+    // No Stack section since faf-cli 8.12.0 (#272): the stack is a fact, and
+    // AGENTS.md points to project.faf for the facts instead of copying them.
+    expect(content).not.toContain('## Stack');
+    expect(content).not.toContain('GitHub Actions');
+    expect(content).toMatch(/are in `project\.faf`/);
 
     // Old v4.5.0-vintage section names must be gone.
     expect(content).not.toContain('## Project Overview');
