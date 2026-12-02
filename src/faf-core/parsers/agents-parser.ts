@@ -246,7 +246,8 @@ function createEmptyFaf(): FafFromAgents {
  */
 export async function agentsExport(
   fafContent: any,
-  outputPath: string
+  outputPath: string,
+  factsRef = 'project.faf'
 ): Promise<AgentsExportResult> {
   // Composed from faf-cli (8.13.0+): the same bytes `faf export --agents`
   // writes. enrichFromRepo fills commands / key files / secrets from the repo
@@ -264,7 +265,8 @@ export async function agentsExport(
   // the write, which changes the file). root is explicit; it is faf-cli's
   // default too (the file's own folder).
   const note = legacyStampNoteAt(file, 'AGENTS.md', undefined, undefined, { root: dir });
-  writeAgentsMd(dir, enrichFromRepo(dir, fafContent ?? {}));
+  // factsRef: how the file names the facts file (factsRefFor), as `faf export` passes it.
+  writeAgentsMd(dir, enrichFromRepo(dir, fafContent ?? {}), factsRef);
   return { success: true, filePath: file, warnings: note ? [note] : [] };
 }
 

@@ -8,6 +8,9 @@
 import path from 'path';
 import { promises as fs } from 'fs';
 import { findFafFile } from '../utils/file-utils.js';
+import { fafCli } from '../../utils/faf-cli-bridge.js';
+import { IMPORT_HINT, NO_FAF } from './facts-messages.js';
+import { existsSync } from 'fs';
 import { parse as parseYAML, stringify as stringifyYAML } from '../fix-once/yaml.js';
 import {
   agentsImport,
@@ -126,12 +129,15 @@ export async function agentsExportCommand(
   options: { force?: boolean } = {}
 ): Promise<AgentsCommandResult> {
   // Check for existing .faf
-  const fafPath = await findFafFile(projectPath);
+  // faf-cli's lookup, as `faf export` runs it: project.faf or a legacy .faf
+  // here, or one folder up. A folder that isn't there finds nothing.
+  const { findFafFile: findFaf, readFaf, factsRefFor } = await fafCli;
+  const fafPath = existsSync(projectPath) ? findFaf(projectPath) : null;
   if (!fafPath) {
     return {
       success: false,
       action: 'export',
-      message: 'No .faf file found. Run faf_init first.',
+      message: NO_FAF,
     };
   }
 
@@ -151,17 +157,26 @@ export async function agentsExportCommand(
   }
 
   // Read and parse .faf
-  const fafContent = await fs.readFile(fafPath, 'utf-8');
-  const fafData = parseYAML(fafContent);
+  // faf-cli's reader: numbers as written; broken YAML, a scalar or a list is
+  // refused before anything is written; an empty file reads as {}, as in
+  // `faf export`. Then the facts-file name `faf export` passes to every writer:
+  // `.faf`, `../project.faf`, or `project.faf`.
+  const fafData = readFaf(fafPath);
+  const factsRef = factsRefFor(projectPath, fafPath);
 
   // Export
-  const result = await agentsExport(fafData, outputPath);
+  const result = await agentsExport(fafData, outputPath, factsRef);
+  // `faf export --agents`'s hint, when a CLAUDE.md beside it doesn't import AGENTS.md yet.
+  const { agentsMdBeside, claudeMdImportsAgents } = await fafCli;
+  if (result.success && agentsMdBeside(projectPath) && claudeMdImportsAgents(projectPath) === false) {
+    result.warnings.push(IMPORT_HINT);
+  }
 
   return {
     success: result.success,
     action: 'export',
     message: result.success
-      ? `Exported project.faf to AGENTS.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
+      ? `Exported ${factsRef} to AGENTS.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
       : 'Export failed',
     data: { filePath: result.filePath },
     warnings: result.warnings,

@@ -292,15 +292,18 @@ function createEmptyFaf(): FafFromCursor {
  */
 export async function cursorExport(
   fafContent: any,
-  outputPath: string
+  outputPath: string,
+  factsRef = 'project.faf'
 ): Promise<CursorExportResult> {
-  // Composed from faf-cli (7.12.0+): the same bytes `faf export --cursor`
-  // writes (no repo enrichment for .cursorrules, matching faf-cli).
-  const { renderCursorrules, injectFafBlock, legacyStampNoteAt } = await fafCli;
+  // faf-cli's own writer (8.13.2+): the same bytes `faf export --cursor`
+  // writes, factsRef included (no repo enrichment for .cursorrules, matching
+  // faf-cli). It always writes <dir>/.cursorrules.
+  const { writeCursorrules, legacyStampNoteAt } = await fafCli;
   const dir = path.dirname(outputPath);
-  const note = legacyStampNoteAt(outputPath, '.cursorrules', '# faf:start', '# faf:end', { root: dir });
-  injectFafBlock(outputPath, renderCursorrules(fafContent ?? {}), '# faf:start', '# faf:end', { root: dir });
-  return { success: true, filePath: outputPath, warnings: note ? [note] : [] };
+  const file = path.join(dir, '.cursorrules');
+  const note = legacyStampNoteAt(file, '.cursorrules', '# faf:start', '# faf:end', { root: dir });
+  writeCursorrules(dir, fafContent ?? {}, factsRef);
+  return { success: true, filePath: file, warnings: note ? [note] : [] };
 }
 
 // ============================================================================
