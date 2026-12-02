@@ -153,6 +153,82 @@ faf-mcp runs locally over stdio. Point your IDE at one of these commands.
 
 ---
 
+## How to
+
+Each recipe is one tool call your IDE's AI makes for you. Ask in plain words ("Use FAF to score my project") or name the tool. The output shown is real, from a small Express app.
+
+### Create project.faf for an existing repo
+
+```text
+faf_auto
+```
+
+It detects the stack from `package.json` and the repo, writes `project.faf` and `CLAUDE.md`, and scores the result:
+
+```text
+✅ Created project.faf
+✅ Created CLAUDE.md
+📊 Before: 0% | After: 24% (+24%)
+1 suggestion for the goal and the six W's (README.md) — confirm it in faf_go
+```
+
+`faf_init` creates an empty `project.faf` instead, with no detection.
+
+### See what's missing
+
+```text
+faf_score                    # the score and tier
+faf_score { details: true }  # slot by slot, with what to fill
+faf_doctor                   # a low score explained: missing files, config issues, each with a fix
+```
+
+```text
+FAF SCORE: 24/100 (24%)  ○ RED
+4/17 slots populated  ·  next: ● YELLOW (55%)
+```
+
+### Fill in the goal and the six W's
+
+Detection can't know why a project exists or who it's for. `faf_go` asks, one field at a time, with a suggestion and where it came from. Nothing is written until you answer.
+
+```text
+faf_go
+→ { "field": "project.goal", "suggested": "A small web API for orders.", "source": "README.md § first paragraph", … }
+
+faf_go { answers: { "project.goal": "A small web API for orders." } }
+→ ✅ Updated 1 field(s) in project.faf · 📊 New Score: 29%
+```
+
+Run `faf_go` again until no questions are left.
+
+### Write every agent's context file
+
+```text
+faf_claude { all: true }
+→ Files written: CLAUDE.md · AGENTS.md · .cursorrules · GEMINI.md
+```
+
+Each file gets a faf-managed block (`# faf:start` … `# faf:end` in `.cursorrules`). Anything you wrote outside the block stays as it was.
+
+### Bring an existing .cursorrules or AGENTS.md in
+
+```text
+faf_cursor { action: "import", merge: true }
+faf_agents { action: "import", merge: true }
+```
+
+The file's content goes into `project.faf` (a `.cursorrules` rule list lands in `project.guidelines`), so the next `faf_claude { all: true }` writes it into every format.
+
+### Keep it current after a change
+
+```text
+faf_sync                    # dry run: what changed in package.json
+faf_sync { apply: true }    # write name and stack changes into project.faf (never the goal)
+faf_claude { all: true }    # rewrite the context files
+```
+
+---
+
 ## Interop Tools
 
 | Tool | Platform | Action |
