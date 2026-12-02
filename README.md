@@ -28,7 +28,20 @@
 
 ---
 
-## What's New in 4.2.0 — The Human Slots Edition
+## What's New in 4.3.0 — The Same Bytes Edition
+
+**faf-mcp as faf-cli's twin: same finder, reader, names and writers.**
+
+faf-mcp writes what faf export and faf sync write.
+AGENTS.md carries the release gate and CI, CLAUDE.md imports AGENTS.md, and every file names the facts file as found.
+
+- **faf-cli 8.13.2 inside.** Every context file goes through faf-cli's own reader and writers; a test runs `faf export` and `faf sync` in a twin repo and compares the bytes.
+- **AGENTS.md: Before a release and CI**, read from `package.json` and `.github/workflows/`.
+- **The facts file named as found:** `.faf`, `../project.faf` or `project.faf`, in the files and the replies; numbers as written.
+- **CLAUDE.md imports AGENTS.md**, and `faf_claude { all }` writes AGENTS.md first.
+- **Fixed:** `faf_auto` never rewrites a project.faf one folder up or a legacy `.faf`; `faf_claude` with a missing folder writes nothing.
+
+## 4.2.0 — The Human Slots Edition
 
 **AI suggests, you confirm. faf-mcp no longer writes your project's goal or six W's: faf_go shows each suggestion with its source, and only what you confirm is written.**
 

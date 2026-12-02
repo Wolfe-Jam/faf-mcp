@@ -1,5 +1,5 @@
 <!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
-<!-- faf: doc=changelog | latest=v4.2.0 | canonical=project.faf | family=FAF -->
+<!-- faf: doc=changelog | latest=v4.3.0 | canonical=project.faf | family=FAF -->
 
 # Changelog
 
@@ -7,6 +7,38 @@ All notable changes to faf-mcp will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [4.3.0] - 2026-12-02 — The Same Bytes Edition
+
+**faf-mcp as faf-cli's twin: same finder, reader, names and writers.**
+
+faf-mcp writes what faf export and faf sync write.
+AGENTS.md carries the release gate and CI, CLAUDE.md imports AGENTS.md, and every file names the facts file as found.
+
+### Changed
+
+- **faf-cli `^8.13.2` inside.** AGENTS.md, GEMINI.md, .cursorrules and CLAUDE.md go through faf-cli's own reader and writers, as `faf export` and `faf sync` do. A test runs the bundled CLI's own `faf export` and `faf sync` in a twin repo and compares the bytes: `tests/wjttc-faf-export-parity.test.ts` ([#128](https://github.com/Wolfe-Jam/faf-mcp/pull/128), [#130](https://github.com/Wolfe-Jam/faf-mcp/pull/130)).
+- **AGENTS.md carries Before a release and CI** (faf-cli 8.13.0's sections): what `npm publish` runs first, and the commands each GitHub Actions check runs. No Stack section, as since faf-cli 8.12.0.
+- **The facts file is named as found**, in every file and every reply: a legacy `.faf` is `.faf`, a project.faf one folder up is `../project.faf`, a linked project.faf is `project.faf`.
+- **Numbers render as written** (`2026.10`, not `2026.1`).
+- **CLAUDE.md imports AGENTS.md.** `faf_claude` and `faf_auto` write CLAUDE.md with `faf sync`'s own call; `faf_claude { all }` writes AGENTS.md first, so a fresh repo's CLAUDE.md imports it; `faf_agents` says when CLAUDE.md doesn't import it yet.
+- **Found as faf-cli finds it.** The export tools and `faf_claude` look for project.faf (or a legacy `.faf`) here or one folder up, not ten. A folder that isn't there finds nothing. An empty `.faf` exports, as `faf export` does; broken YAML is still refused.
+
+### Fixed
+
+- **`faf_auto` never rewrites a project.faf one folder up or a legacy `.faf`** with this folder's detection. It reads `<path>/project.faf` only and creates one there, as `faf auto` does.
+- **`faf_claude` with a folder that isn't there** writes nothing. It used to write into the folder the session used last.
+- **A refused CLAUDE.md** (a link out of the folder, changed on disk) is reported with the files written before it.
+
+### Docs
+
+- **How to:** six task recipes with real tool calls and output ([#126](https://github.com/Wolfe-Jam/faf-mcp/pull/126)).
+- The unmeasured "<5ms scoring" line is gone ([#121](https://github.com/Wolfe-Jam/faf-mcp/pull/121)).
+
+### CI
+
+- **npm publishes through OIDC Trusted Publishing** on a GitHub release, with provenance (`publish-npm.yml`); no npm token in the repo.
+- TAF receipts from taf-git v3.0.2, the two-job setup ([#125](https://github.com/Wolfe-Jam/faf-mcp/pull/125), [#129](https://github.com/Wolfe-Jam/faf-mcp/pull/129)); the Context7 library refreshes on push to main ([#120](https://github.com/Wolfe-Jam/faf-mcp/pull/120), [#124](https://github.com/Wolfe-Jam/faf-mcp/pull/124)); the MCP Registry publish hands off to mcp-registry-publisher ([#122](https://github.com/Wolfe-Jam/faf-mcp/pull/122)).
 
 ## [4.2.0] - 2026-11-13 — The Human Slots Edition
 
