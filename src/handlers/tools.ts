@@ -1072,9 +1072,16 @@ export class FafToolHandler {
   }
 
   private async handleFafClaude(args: any): Promise<CallToolResult> {
-    // Set project context if path provided
+    // Set project context if path provided. A folder that isn't there is
+    // refused here: the session's previous folder is never written instead.
     if (args?.path) {
-      this.getProjectPath(args.path);
+      const dir = this.getProjectPath(args.path);
+      if (!fs.existsSync(dir)) {
+        return {
+          content: [{ type: 'text', text: `🔗 FAF → CLAUDE.md:\n\nNo folder at ${dir}, so CLAUDE.md was not written.` }],
+          isError: true,
+        };
+      }
     }
 
     // auto / watch / force used to be declared here too; none of them was
@@ -2092,7 +2099,6 @@ Call these MCP tools:
       const steps: string[] = [];
 
       const {
-        findFafFile: findFaf,
         readFaf,
         readFafRaw,
         scoreFafYaml,
@@ -2104,8 +2110,12 @@ Call these MCP tools:
         legacyStampNoteAt,
       } = await fafCli;
 
-      // Step 1: locate any existing .faf and its real "before" score.
-      const existingPath = findFaf(cwd);
+      // Step 1: an existing <cwd>/project.faf and its real "before" score.
+      // Only this folder's project.faf, as `faf auto` reads it: a project.faf
+      // one folder up or a legacy .faf is never rewritten with this folder's
+      // detection; a new project.faf is created here instead.
+      const here = path.join(cwd, 'project.faf');
+      const existingPath = fs.existsSync(here) ? here : null;
       const beforeScore = existingPath ? scoreFafYaml(readFafRaw(existingPath)).score : 0;
       steps.push(existingPath ? `✅ Found ${path.basename(existingPath)}` : '✅ Will create project.faf');
 

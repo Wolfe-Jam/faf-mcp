@@ -15,6 +15,7 @@ import { agentsExportCommand } from './agents.js';
 import { cursorExportCommand } from './cursor.js';
 import { geminiExportCommand } from './gemini.js';
 import { fafCli } from '../../utils/faf-cli-bridge.js';
+import { IMPORT_HINT, NO_FAF } from './facts-messages.js';
 
 export interface ClaudeExportOptions {
   json?: boolean;
@@ -56,7 +57,7 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
     const fafPath = (await fileExists(projectDir)) ? findFafFile(projectDir) : null;
 
     if (!fafPath) {
-      result.message = 'No project.faf file found. Run faf_init first.';
+      result.message = NO_FAF;
       result.duration = Date.now() - startTime;
       return result;
     }
@@ -90,7 +91,8 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
         const r = await run(projectDir, { force: true });
         if (r.success) {
           also.push(file);
-          notes.push(...(r.warnings ?? []));
+          // faf_claude writes CLAUDE.md next, with the import: no hint needed.
+          notes.push(...(r.warnings ?? []).filter((w) => w !== IMPORT_HINT));
         } else {
           notes.push(`${file} not written: ${r.message}`);
         }
@@ -102,14 +104,27 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
     // CLAUDE.md is `faf sync`'s own call: the facts file named as found
     // (factsRefFor), and the @AGENTS.md import when an AGENTS.md sits beside.
     // faf-cli's note is asked before the write, which changes the file.
-    const stampNote = claudeMdExists ? legacyStampNoteAt(claudeMdPath, 'CLAUDE.md') : null;
-    syncClaudeMd(projectDir, data, factsRefFor(projectDir, fafPath));
-    if (stampNote) {notes.unshift(stampNote);}
+    // A refused CLAUDE.md (a link out of the folder, changed on disk) is
+    // reported with the files already written above, never instead of them.
+    const factsRef = factsRefFor(projectDir, fafPath);
+    try {
+      const stampNote = claudeMdExists ? legacyStampNoteAt(claudeMdPath, 'CLAUDE.md') : null;
+      syncClaudeMd(projectDir, data, factsRef);
+      if (stampNote) {notes.unshift(stampNote);}
+    } catch (error) {
+      result.filesChanged.push(...also);
+      // The tool reply leads with "Could not write CLAUDE.md:"; this is the reason.
+      result.message = error instanceof Error ? error.message : String(error);
+      if (also.length) {result.message += ` | Written before it: ${also.join(', ')}`;}
+      if (notes.length) {result.message += `\n${notes.join('\n')}`;}
+      result.duration = Date.now() - startTime;
+      return result;
+    }
 
     result.success = true;
     result.direction = 'faf-to-claude';
     result.filesChanged.push('CLAUDE.md', ...also);
-    result.message = `CLAUDE.md ${claudeMdExists ? 'refreshed' : 'written'} from project.faf. FAF Score: ${currentScore}`;
+    result.message = `CLAUDE.md ${claudeMdExists ? 'refreshed' : 'written'} from ${factsRef}. FAF Score: ${currentScore}`;
     if (also.length) {
       result.message += ` | Also wrote: ${also.join(', ')}`;
     }

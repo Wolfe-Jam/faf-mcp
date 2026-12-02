@@ -151,4 +151,65 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
     execFileSync(process.execPath, [CLI, 'sync'], { cwd: mine.work, stdio: 'ignore' });
     expect(stripTs(fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8'))).toBe(stripTs(after));
   });
+
+  test('a refused CLAUDE.md still names the files written before it', async () => {
+    const mine = repo('project.faf');
+    roots.push(mine.root);
+    const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'faf-out-')));
+    roots.push(outside);
+    fs.writeFileSync(path.join(outside, 'CLAUDE.md'), '# elsewhere\n');
+    fs.symlinkSync(path.join(outside, 'CLAUDE.md'), path.join(mine.work, 'CLAUDE.md'));
+    const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
+    expect(res.isError).toBe(true);
+    expect(res.content[0].text).toContain('Written before it: AGENTS.md, .cursorrules, GEMINI.md');
+    expect(fs.readFileSync(path.join(outside, 'CLAUDE.md'), 'utf-8')).toBe('# elsewhere\n');
+  });
+
+  test('the replies name the facts file as found (.faf), and the not-found line is one line', async () => {
+    const mine = repo('.faf');
+    roots.push(mine.root);
+    for (const [tool, file] of [['faf_agents', 'AGENTS.md'], ['faf_gemini', 'GEMINI.md'], ['faf_cursor', '.cursorrules']]) {
+      const res = (await client.callTool({ name: tool, arguments: { path: mine.work, action: 'export', force: true } })) as ToolText;
+      expect(res.content[0].text).toContain(`Exported .faf to ${file}`);
+    }
+    const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work } })) as ToolText;
+    expect(res.content[0].text).toContain('from .faf');
+    const empty = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'faf-none-')));
+    roots.push(empty);
+    const none = (await client.callTool({ name: 'faf_agents', arguments: { path: empty, action: 'export', force: true } })) as ToolText;
+    expect(none.content[0].text).toContain('No project.faf (or .faf) here or one folder up.');
+  });
+
+  for (const layout of ['parent', '.faf'] as const) {
+    test(`faf_auto never rewrites a ${layout === 'parent' ? 'project.faf one folder up' : 'legacy .faf'}: it creates project.faf here, as faf auto does`, async () => {
+      const mine = repo(layout);
+      roots.push(mine.root);
+      const factsFile = path.join(mine.root, layout === '.faf' ? '.faf' : 'project.faf');
+      const before = fs.readFileSync(factsFile, 'utf-8');
+      const res = (await client.callTool({ name: 'faf_auto', arguments: { path: mine.work } })) as ToolText;
+      expect(res.isError).toBeFalsy();
+      expect(fs.readFileSync(factsFile, 'utf-8')).toBe(before);
+      expect(fs.existsSync(path.join(mine.work, 'project.faf'))).toBe(true);
+    });
+  }
+
+  test('faf_claude with a folder that is not there writes nothing, not into the last folder used', async () => {
+    const first = repo('project.faf');
+    roots.push(first.root);
+    await client.callTool({ name: 'faf_score', arguments: { path: first.work } });
+    const res = (await client.callTool({ name: 'faf_claude', arguments: { path: path.join(first.root, 'nope') } })) as ToolText;
+    expect(res.isError).toBe(true);
+    expect(fs.existsSync(path.join(first.work, 'CLAUDE.md'))).toBe(false);
+  });
+
+  test('faf_agents says when CLAUDE.md does not import AGENTS.md yet; faf_claude { all } does not', async () => {
+    const mine = repo('project.faf');
+    roots.push(mine.root);
+    fs.writeFileSync(path.join(mine.work, 'CLAUDE.md'), '<!-- faf:start -->\nold\n<!-- faf:end -->\n');
+    const res = (await client.callTool({ name: 'faf_agents', arguments: { path: mine.work, action: 'export', force: true } })) as ToolText;
+    expect(res.content[0].text).toContain('Run faf_claude so CLAUDE.md imports AGENTS.md.');
+    const all = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
+    expect(all.content[0].text).not.toContain('Run faf_claude so CLAUDE.md imports AGENTS.md.');
+    expect(fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8')).toContain('@AGENTS.md');
+  });
 });

@@ -9,6 +9,7 @@ import path from 'path';
 import { promises as fs } from 'fs';
 import { findFafFile } from '../utils/file-utils.js';
 import { fafCli } from '../../utils/faf-cli-bridge.js';
+import { IMPORT_HINT, NO_FAF } from './facts-messages.js';
 import { existsSync } from 'fs';
 import { parse as parseYAML, stringify as stringifyYAML } from '../fix-once/yaml.js';
 import {
@@ -136,7 +137,7 @@ export async function agentsExportCommand(
     return {
       success: false,
       action: 'export',
-      message: 'No .faf file found. Run faf_init first.',
+      message: NO_FAF,
     };
   }
 
@@ -165,12 +166,17 @@ export async function agentsExportCommand(
 
   // Export
   const result = await agentsExport(fafData, outputPath, factsRef);
+  // `faf export --agents`'s hint, when a CLAUDE.md beside it doesn't import AGENTS.md yet.
+  const { agentsMdBeside, claudeMdImportsAgents } = await fafCli;
+  if (result.success && agentsMdBeside(projectPath) && claudeMdImportsAgents(projectPath) === false) {
+    result.warnings.push(IMPORT_HINT);
+  }
 
   return {
     success: result.success,
     action: 'export',
     message: result.success
-      ? `Exported project.faf to AGENTS.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
+      ? `Exported ${factsRef} to AGENTS.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
       : 'Export failed',
     data: { filePath: result.filePath },
     warnings: result.warnings,

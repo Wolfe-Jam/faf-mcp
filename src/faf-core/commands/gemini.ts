@@ -9,6 +9,7 @@ import path from 'path';
 import { promises as fs } from 'fs';
 import { findFafFile } from '../utils/file-utils.js';
 import { fafCli } from '../../utils/faf-cli-bridge.js';
+import { NO_FAF } from './facts-messages.js';
 import { existsSync } from 'fs';
 import { parse as parseYAML, stringify as stringifyYAML } from '../fix-once/yaml.js';
 import {
@@ -133,7 +134,7 @@ export async function geminiExportCommand(
     return {
       success: false,
       action: 'export',
-      message: 'No .faf file found. Run faf_init first.',
+      message: NO_FAF,
     };
   }
 
@@ -164,7 +165,7 @@ export async function geminiExportCommand(
     success: result.success,
     action: 'export',
     message: result.success
-      ? `Exported project.faf to GEMINI.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
+      ? `Exported ${factsRef} to GEMINI.md` + (result.warnings.length ? `\n${result.warnings.join('\n')}` : '')
       : 'Export failed',
     data: { filePath: result.filePath },
     warnings: result.warnings,

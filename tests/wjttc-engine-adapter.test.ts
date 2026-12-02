@@ -84,7 +84,7 @@ describe('🏁 WJTTC — engine adapter', () => {
     try {
       const res = (await client.callTool({ name: 'faf_claude', arguments: { path: empty } })) as ToolText;
       expect(res.isError).toBe(true);
-      expect(firstText(res)).toContain('No project.faf file found');
+      expect(firstText(res)).toContain('No project.faf (or .faf) here or one folder up.');
       expect(firstText(res)).not.toContain('undefined');
     } finally {
       fs.rmSync(empty, { recursive: true, force: true });
