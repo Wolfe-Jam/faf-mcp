@@ -9,6 +9,7 @@ import path from 'path';
 import { promises as fs } from 'fs';
 import { findFafFile } from '../utils/file-utils.js';
 import { fafCli } from '../../utils/faf-cli-bridge.js';
+import { existsSync } from 'fs';
 import { parse as parseYAML, stringify as stringifyYAML } from '../fix-once/yaml.js';
 import {
   cursorImport,
@@ -125,7 +126,10 @@ export async function cursorExportCommand(
   projectPath: string,
   options: { force?: boolean } = {}
 ): Promise<CursorCommandResult> {
-  const fafPath = await findFafFile(projectPath);
+  // faf-cli's lookup, as `faf export` runs it: project.faf or a legacy .faf
+  // here, or one folder up. A folder that isn't there finds nothing.
+  const { findFafFile: findFaf, readFaf, factsRefFor } = await fafCli;
+  const fafPath = existsSync(projectPath) ? findFaf(projectPath) : null;
   if (!fafPath) {
     return {
       success: false,
@@ -148,11 +152,10 @@ export async function cursorExportCommand(
     }
   }
 
-  const fafContent = await fs.readFile(fafPath, 'utf-8');
-  parseYAML(fafContent); // still refuses an empty or broken .faf before anything is written
-  // faf-cli's reader (numbers as written) and the facts-file name `faf export`
-  // passes to every writer: `.faf`, `../project.faf`, or `project.faf`.
-  const { readFaf, factsRefFor } = await fafCli;
+  // faf-cli's reader: numbers as written; broken YAML, a scalar or a list is
+  // refused before anything is written; an empty file reads as {}, as in
+  // `faf export`. Then the facts-file name `faf export` passes to every writer:
+  // `.faf`, `../project.faf`, or `project.faf`.
   const fafData = readFaf(fafPath);
   const factsRef = factsRefFor(projectPath, fafPath);
 

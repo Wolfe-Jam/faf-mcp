@@ -9,10 +9,8 @@
  * 3.0.1; the old name claimed a two-way sync this code never did.
  */
 
-import { parse as parseYAML } from '../fix-once/yaml';
 import * as path from 'path';
-import { promises as fs } from 'fs';
-import { findFafFile, fileExists } from '../utils/file-utils';
+import { fileExists } from '../utils/file-utils';
 import { agentsExportCommand } from './agents.js';
 import { cursorExportCommand } from './cursor.js';
 import { geminiExportCommand } from './gemini.js';
@@ -50,116 +48,70 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
   };
 
   try {
-    // Find project.faf file
-    const fafPath = projectPath ? path.join(projectPath, 'project.faf') : await findFafFile();
+    // The facts file as `faf sync` finds it (faf-cli's findFafFile: project.faf
+    // or a legacy .faf here, or one folder up), and CLAUDE.md written where
+    // `faf sync` writes it: the folder asked for.
+    const { findFafFile, readFaf, readFafRaw, scoreFafYaml, syncClaudeMd, factsRefFor, legacyStampNoteAt } = await fafCli;
+    const projectDir = path.resolve(projectPath ?? process.cwd());
+    const fafPath = (await fileExists(projectDir)) ? findFafFile(projectDir) : null;
 
-    if (!fafPath || !await fileExists(fafPath)) {
+    if (!fafPath) {
       result.message = 'No project.faf file found. Run faf_init first.';
       result.duration = Date.now() - startTime;
       return result;
     }
 
-    const projectDir = path.dirname(fafPath);
     const claudeMdPath = path.join(projectDir, 'CLAUDE.md');
-
-    // Check what exists
     const claudeMdExists = await fileExists(claudeMdPath);
-
-    // Read .faf content
-    const fafContent = await fs.readFile(fafPath, 'utf-8');
-    parseYAML(fafContent); // still validates the YAML before anything is written
+    // faf-cli's reader refuses broken YAML, a scalar or a list before anything
+    // is written; an empty file reads as {}, as in `faf sync`.
+    const data = readFaf(fafPath);
     // The score in the message is the real one — faf-cli's scorer on the
     // bytes read — not a `faf_score` key nothing ever writes.
-    const { scoreFafYaml, readFaf, syncClaudeMd, factsRefFor, legacyStampNoteAt } = await fafCli;
-    // `faf sync`'s own call: the facts-file name, and the @AGENTS.md import
-    // when an AGENTS.md sits beside CLAUDE.md (faf-cli 8.13.0+).
-    const factsRef = factsRefFor(projectDir, fafPath);
-    const notes: string[] = [];
     let currentScore = 'unknown';
     try {
-      currentScore = `${scoreFafYaml(fafContent).score}%`;
+      currentScore = `${scoreFafYaml(readFafRaw(fafPath)).score}%`;
     } catch {
       /* scorer unavailable — say so rather than invent a number */
     }
+    const notes: string[] = [];
+    const also: string[] = [];
 
-    if (!claudeMdExists) {
-      // CLAUDE.md is faf-cli's render of project.faf — the same bytes
-      // `faf sync` writes — injected with faf-cli's injector. The pre-v3
-      // template that lived here dropped Stack and every human_context slot.
-      syncClaudeMd(projectDir, readFaf(fafPath), factsRef);
-
-      result.success = true;
-      result.direction = 'faf-to-claude';
-      result.filesChanged.push('CLAUDE.md');
-      result.message = `CLAUDE.md written from project.faf. FAF Score: ${currentScore}`;
-
-    } else {
-      // CLAUDE.md is faf-cli's render of project.faf — the same bytes
-      // `faf sync` writes — injected with faf-cli's injector. The pre-v3
-      // template that lived here dropped Stack and every human_context slot.
-      // faf-cli's note is asked before the write, which changes the file.
-      const stampNote = legacyStampNoteAt(claudeMdPath, 'CLAUDE.md');
-      syncClaudeMd(projectDir, readFaf(fafPath), factsRef);
-      if (stampNote) {notes.push(stampNote);}
-
-      result.success = true;
-      result.direction = 'faf-to-claude';
-      result.filesChanged.push('CLAUDE.md');
-      result.message = `CLAUDE.md refreshed from project.faf. FAF Score: ${currentScore}`;
-    }
-
-    // Chain additional format exports if requested
-    const doAgents = _options.agents || _options.all;
-    const doCursor = _options.cursor || _options.all;
-    const doGemini = _options.gemini || _options.all;
-
-    if (doAgents) {
+    // The other formats first: CLAUDE.md imports AGENTS.md only when an
+    // AGENTS.md sits beside it, so AGENTS.md is written before CLAUDE.md.
+    const exports: Array<[boolean | undefined, string, (dir: string, o: { force?: boolean }) => Promise<{ success: boolean; message: string; warnings?: string[] }>]> = [
+      [_options.agents || _options.all, 'AGENTS.md', agentsExportCommand],
+      [_options.cursor || _options.all, '.cursorrules', cursorExportCommand],
+      [_options.gemini || _options.all, 'GEMINI.md', geminiExportCommand],
+    ];
+    for (const [wanted, file, run] of exports) {
+      if (!wanted) {continue;}
       try {
-        const agentsResult = await agentsExportCommand(projectDir, { force: true });
-        if (agentsResult.success) {
-          result.filesChanged.push('AGENTS.md');
-          notes.push(...(agentsResult.warnings ?? []));
+        const r = await run(projectDir, { force: true });
+        if (r.success) {
+          also.push(file);
+          notes.push(...(r.warnings ?? []));
         } else {
-          notes.push(`AGENTS.md not written: ${agentsResult.message}`);
+          notes.push(`${file} not written: ${r.message}`);
         }
       } catch (error) {
-        // The CLAUDE.md write already succeeded; say what was not written.
-        notes.push(`AGENTS.md not written: ${error instanceof Error ? error.message : String(error)}`);
+        notes.push(`${file} not written: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 
-    if (doCursor) {
-      try {
-        const cursorResult = await cursorExportCommand(projectDir, { force: true });
-        if (cursorResult.success) {
-          result.filesChanged.push('.cursorrules');
-          notes.push(...(cursorResult.warnings ?? []));
-        } else {
-          notes.push(`.cursorrules not written: ${cursorResult.message}`);
-        }
-      } catch (error) {
-        // The CLAUDE.md write already succeeded; say what was not written.
-        notes.push(`.cursorrules not written: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
+    // CLAUDE.md is `faf sync`'s own call: the facts file named as found
+    // (factsRefFor), and the @AGENTS.md import when an AGENTS.md sits beside.
+    // faf-cli's note is asked before the write, which changes the file.
+    const stampNote = claudeMdExists ? legacyStampNoteAt(claudeMdPath, 'CLAUDE.md') : null;
+    syncClaudeMd(projectDir, data, factsRefFor(projectDir, fafPath));
+    if (stampNote) {notes.unshift(stampNote);}
 
-    if (doGemini) {
-      try {
-        const geminiResult = await geminiExportCommand(projectDir, { force: true });
-        if (geminiResult.success) {
-          result.filesChanged.push('GEMINI.md');
-          notes.push(...(geminiResult.warnings ?? []));
-        } else {
-          notes.push(`GEMINI.md not written: ${geminiResult.message}`);
-        }
-      } catch (error) {
-        // The CLAUDE.md write already succeeded; say what was not written.
-        notes.push(`GEMINI.md not written: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-
-    if (result.filesChanged.length > 1) {
-      result.message += ` | Also wrote: ${result.filesChanged.filter(f => f !== 'CLAUDE.md').join(', ')}`;
+    result.success = true;
+    result.direction = 'faf-to-claude';
+    result.filesChanged.push('CLAUDE.md', ...also);
+    result.message = `CLAUDE.md ${claudeMdExists ? 'refreshed' : 'written'} from project.faf. FAF Score: ${currentScore}`;
+    if (also.length) {
+      result.message += ` | Also wrote: ${also.join(', ')}`;
     }
     if (notes.length) {
       result.message += `\n${notes.join('\n')}`;

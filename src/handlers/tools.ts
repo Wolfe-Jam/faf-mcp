@@ -2099,8 +2099,8 @@ Call these MCP tools:
         assembleFreshFaf,
         updateExistingFaf,
         writeFaf,
-        renderClaudeMd,
-        writeClaudeMd,
+        syncClaudeMd,
+        factsRefFor,
         legacyStampNoteAt,
       } = await fafCli;
 
@@ -2130,7 +2130,9 @@ Call these MCP tools:
       // same bytes `faf sync` writes), injected non-destructively.
       const claudeExisted = fs.existsSync(path.join(cwd, 'CLAUDE.md'));
       const stampNote = claudeExisted ? legacyStampNoteAt(path.join(cwd, 'CLAUDE.md'), 'CLAUDE.md') : null;
-      writeClaudeMd(cwd, renderClaudeMd(readFaf(fafPath)));
+      // `faf sync`'s own call: the facts file named as found, and the
+      // @AGENTS.md import when an AGENTS.md sits beside CLAUDE.md.
+      syncClaudeMd(cwd, readFaf(fafPath), factsRefFor(cwd, fafPath));
       steps.push(claudeExisted ? '✅ Updated CLAUDE.md (faf-managed block)' : '✅ Created CLAUDE.md');
       if (stampNote) {steps.push(stampNote);}
 

@@ -84,21 +84,71 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
     });
   }
 
-  // faf_claude reads <path>/project.faf only (no legacy .faf, no folder up):
-  // a separate gap, left to the one-engine work, so only that layout here.
-  for (const layout of ['project.faf'] as const) {
-    test(`${layout}: faf_claude = faf sync (CLAUDE.md, @AGENTS.md import included)`, async () => {
+  // faf_claude finds the facts file as `faf sync` does and writes CLAUDE.md in
+  // the folder asked for; with `all`, AGENTS.md is written first, so a fresh
+  // repo's CLAUDE.md already imports it.
+  for (const layout of ['project.faf', '.faf', 'parent'] as const) {
+    test(`${layout}, fresh repo: faf_claude { all } = faf export + faf sync`, async () => {
       const mine = repo(layout);
       const theirs = repo(layout);
       roots.push(mine.root, theirs.root);
-      // An AGENTS.md beside CLAUDE.md: faf sync's block then imports it.
-      for (const r of [mine, theirs]) {fs.writeFileSync(path.join(r.work, 'AGENTS.md'), '# Team notes\n');}
-      const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work } })) as ToolText;
+      const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
       expect(res.isError).toBeFalsy();
+      execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor'], { cwd: theirs.work, stdio: 'ignore' });
       execFileSync(process.execPath, [CLI, 'sync'], { cwd: theirs.work, stdio: 'ignore' });
+      for (const f of FILES) {
+        expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
+      }
       const got = fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8');
       expect(stripTs(got)).toBe(stripTs(fs.readFileSync(path.join(theirs.work, 'CLAUDE.md'), 'utf-8')));
       expect(got).toContain('@AGENTS.md');
     });
   }
+
+  test('an empty project.faf: the exports write what faf export writes from it', async () => {
+    const mine = repo('project.faf');
+    const theirs = repo('project.faf');
+    roots.push(mine.root, theirs.root);
+    for (const r of [mine, theirs]) {fs.writeFileSync(path.join(r.root, 'project.faf'), '# nothing yet\n');}
+    for (const tool of ['faf_agents', 'faf_gemini', 'faf_cursor']) {
+      const res = (await client.callTool({ name: tool, arguments: { path: mine.work, action: 'export', force: true } })) as ToolText;
+      expect(res.isError).toBeFalsy();
+    }
+    execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor'], { cwd: theirs.work, stdio: 'ignore' });
+    for (const f of FILES) {
+      expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
+    }
+  });
+
+  test('a project.faf two folders up is not found, as faf export does not find it', async () => {
+    const { root } = repo('project.faf');
+    roots.push(root);
+    const deep = path.join(root, 'a', 'b');
+    fs.mkdirSync(deep, { recursive: true });
+    let cliFailed = false;
+    try {
+      execFileSync(process.execPath, [CLI, 'export', '--agents'], { cwd: deep, stdio: 'ignore' });
+    } catch {
+      cliFailed = true;
+    }
+    expect(cliFailed).toBe(true);
+    for (const tool of ['faf_agents', 'faf_gemini', 'faf_cursor', 'faf_claude']) {
+      await client.callTool({ name: tool, arguments: { path: deep, action: 'export', force: true } });
+    }
+    expect(fs.readdirSync(deep)).toEqual([]);
+    const missing = (await client.callTool({ name: 'faf_agents', arguments: { path: path.join(root, 'nope'), action: 'export', force: true } })) as ToolText;
+    expect(missing.content[0].text).not.toContain('ENOENT');
+  });
+
+  test('faf_auto leaves CLAUDE.md exactly as faf sync writes it (import included)', async () => {
+    const mine = repo('project.faf');
+    roots.push(mine.root);
+    fs.writeFileSync(path.join(mine.work, 'AGENTS.md'), '# Team notes\n');
+    const res = (await client.callTool({ name: 'faf_auto', arguments: { path: mine.work } })) as ToolText;
+    expect(res.isError).toBeFalsy();
+    const after = fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8');
+    expect(after).toContain('@AGENTS.md');
+    execFileSync(process.execPath, [CLI, 'sync'], { cwd: mine.work, stdio: 'ignore' });
+    expect(stripTs(fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8'))).toBe(stripTs(after));
+  });
 });
