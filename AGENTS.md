@@ -84,10 +84,6 @@ Done when: `npm run lint` exits 0 · `npm run test` passes · changes committed 
 
 Ask a clarifying question, propose a short plan, or open a draft PR with notes — do not push large speculative changes to `main`.
 
-## Security & secrets
-
-- Secrets live in `.env.local`. Never read or commit them.
-
 ## Commit & PR
 
 - Conventional Commits preferred (`feat:`, `fix:`, `chore:`, …).
