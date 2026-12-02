@@ -2,7 +2,7 @@ faf_version: "3.0"
 project:
   name: faf-mcp
   title: .FAF Context
-  version: 4.2.0
+  version: 4.3.0
   goal: The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF".
   main_language: TypeScript
   type: mcp

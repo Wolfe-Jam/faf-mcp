@@ -42,6 +42,15 @@ npm run lint
 - CI/CD: GitHub Actions
 - Package Manager: npm
 
+## Context
+
+- **Who:** Developers using Claude, Cursor, Windsurf, VS Code, Cline, and any MCP-compatible IDE
+- **What:** The Cursor / IDE Edition — persistent context for Cursor, VS Code, and every MCP-compatible IDE — 29 MCP tools (15 essential shown by default), interop with AGENTS.md, .cursorrules, GEMINI.md
+- **Why:** Eliminate the 20-minute AI context tax — give AI instant project understanding in 30 seconds
+- **Where:** npm · MCP Registry · any MCP-compatible IDE — people get it how they wish
+- **When:** Production since November 2025; built on faf-cli since May 2026
+- **How:** Composes faf-cli in-process: detection, scoring and writes come from faf-cli, served as MCP tools over stdio
+
 ## Before changing things
 
 - Ask first: dependency installs, deletions, migrations, schema changes, publish/release.

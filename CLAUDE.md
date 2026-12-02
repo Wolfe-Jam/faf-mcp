@@ -28,9 +28,13 @@ The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for
 - **When:** Production since November 2025; built on faf-cli since May 2026
 - **How:** Composes faf-cli in-process: detection, scoring and writes come from faf-cli, served as MCP tools over stdio
 
+## Build, test and repo rules
+
+@AGENTS.md
+
 ---
 
-*STATUS: SYNC ACTIVE — 2026-11-14T03:25:08.904Z*
+*STATUS: SYNC ACTIVE — 2026-12-02T17:58:30.039Z*
 <!-- faf:end -->
 
 ## Working here

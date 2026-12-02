@@ -4,7 +4,7 @@
 
 # AGENTS.md — faf-mcp
 
-The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". — TypeScript · type: mcp · v4.2.0
+The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". — TypeScript · type: mcp · v4.3.0
 
 > Authored by faf — do not edit the managed block; refresh with `faf export --agents`. Hand-written content outside the managed block is preserved.
 
@@ -21,6 +21,40 @@ npm run dev    # dev
 npm run test
 npm run lint
 ```
+
+## Before a release
+
+`npm publish` runs `prepublishOnly` first:
+
+```bash
+npm run build && npm run check:engines
+```
+
+## CI
+
+The repo's own commands each check runs on a change; everything else is in the workflow files.
+
+`.github/workflows/ci.yml` (on push, pull_request, release, workflow_dispatch)
+
+```bash
+# job node-smoke · ubuntu-latest, windows-latest · node 22.x, 24.x
+npm run build
+# 2 other steps in the file
+# job quality · ubuntu-latest
+npm run check:stylesheet
+npm run check:engines
+npm run lint
+npm run type-check
+# 1 other step in the file
+# job build · ubuntu-latest
+npm run build
+# 2 other steps in the file
+# job performance · ubuntu-latest
+npm run test:performance
+# 2 other steps in the file
+```
+
+Also: `.github/workflows/audit-fix.yml` (on schedule, workflow_dispatch) · `.github/workflows/claude-code-review.yml` (on pull_request) · `.github/workflows/claude.yml` (on issue_comment, pull_request_review_comment, issues, pull_request_review) · `.github/workflows/context7-refresh.yml` (on push, workflow_dispatch) · `.github/workflows/faf-cli-latest.yml` (on schedule, workflow_dispatch) · `.github/workflows/homebrew.yml` (on push, workflow_dispatch) · and 2 more in `.github/workflows/`.
 
 ## Where things live
 
@@ -50,25 +84,15 @@ Done when: `npm run lint` exits 0 · `npm run test` passes · changes committed 
 
 Ask a clarifying question, propose a short plan, or open a draft PR with notes — do not push large speculative changes to `main`.
 
-## Security & secrets
-
-- Secrets live in `.env.local`. Never read or commit them.
-
 ## Commit & PR
 
 - Conventional Commits preferred (`feat:`, `fix:`, `chore:`, …).
 - Branch off `main` and open a PR — never commit to `main` directly.
 - If build/test scripts or layout change, refresh this file in the **same PR** (`faf export --agents`).
 
-## Stack
+## Project facts
 
-- **Backend:** MCP SDK (TS)
-- **API:** MCP (stdio)
-- **Runtime:** Node.js >=22
-- **Hosting:** npm
-- **Build:** TypeScript (tsc)
-- **CI/CD:** GitHub Actions
-- **Package Manager:** npm
+The six W's (who, what, why, where, when, how) and the project's other facts are in `project.faf`.
 <!-- faf:end -->
 
 ## Working in this repo (hand-maintained)
