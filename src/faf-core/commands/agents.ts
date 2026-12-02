@@ -8,6 +8,7 @@
 import path from 'path';
 import { promises as fs } from 'fs';
 import { findFafFile } from '../utils/file-utils.js';
+import { fafCli } from '../../utils/faf-cli-bridge.js';
 import { parse as parseYAML, stringify as stringifyYAML } from '../fix-once/yaml.js';
 import {
   agentsImport,
@@ -152,10 +153,15 @@ export async function agentsExportCommand(
 
   // Read and parse .faf
   const fafContent = await fs.readFile(fafPath, 'utf-8');
-  const fafData = parseYAML(fafContent);
+  parseYAML(fafContent); // still refuses an empty or broken .faf before anything is written
+  // faf-cli's reader (numbers as written) and the facts-file name `faf export`
+  // passes to every writer: `.faf`, `../project.faf`, or `project.faf`.
+  const { readFaf, factsRefFor } = await fafCli;
+  const fafData = readFaf(fafPath);
+  const factsRef = factsRefFor(projectPath, fafPath);
 
   // Export
-  const result = await agentsExport(fafData, outputPath);
+  const result = await agentsExport(fafData, outputPath, factsRef);
 
   return {
     success: result.success,

@@ -222,14 +222,17 @@ function createEmptyFaf(): FafFromGemini {
  */
 export async function geminiExport(
   fafContent: any,
-  outputPath: string
+  outputPath: string,
+  factsRef = 'project.faf'
 ): Promise<GeminiExportResult> {
-  // Composed from faf-cli (7.12.0+): the same bytes `faf export --gemini` writes.
-  const { renderGeminiMd, enrichFromRepo, injectFafBlock, legacyStampNoteAt } = await fafCli;
+  // faf-cli's own writer (8.13.2+): the same bytes `faf export --gemini`
+  // writes, factsRef included. It always writes <dir>/GEMINI.md.
+  const { writeGeminiMd, enrichFromRepo, legacyStampNoteAt } = await fafCli;
   const dir = path.dirname(outputPath);
-  const note = legacyStampNoteAt(outputPath, 'GEMINI.md', undefined, undefined, { root: dir });
-  injectFafBlock(outputPath, renderGeminiMd(enrichFromRepo(dir, fafContent ?? {})), undefined, undefined, { root: dir });
-  return { success: true, filePath: outputPath, warnings: note ? [note] : [] };
+  const file = path.join(dir, 'GEMINI.md');
+  const note = legacyStampNoteAt(file, 'GEMINI.md', undefined, undefined, { root: dir });
+  writeGeminiMd(dir, enrichFromRepo(dir, fafContent ?? {}), factsRef);
+  return { success: true, filePath: file, warnings: note ? [note] : [] };
 }
 
 // ============================================================================

@@ -70,7 +70,10 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
     parseYAML(fafContent); // still validates the YAML before anything is written
     // The score in the message is the real one — faf-cli's scorer on the
     // bytes read — not a `faf_score` key nothing ever writes.
-    const { scoreFafYaml, readFaf, renderClaudeMd, writeClaudeMd, legacyStampNoteAt } = await fafCli;
+    const { scoreFafYaml, readFaf, syncClaudeMd, factsRefFor, legacyStampNoteAt } = await fafCli;
+    // `faf sync`'s own call: the facts-file name, and the @AGENTS.md import
+    // when an AGENTS.md sits beside CLAUDE.md (faf-cli 8.13.0+).
+    const factsRef = factsRefFor(projectDir, fafPath);
     const notes: string[] = [];
     let currentScore = 'unknown';
     try {
@@ -83,7 +86,7 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
       // CLAUDE.md is faf-cli's render of project.faf — the same bytes
       // `faf sync` writes — injected with faf-cli's injector. The pre-v3
       // template that lived here dropped Stack and every human_context slot.
-      writeClaudeMd(projectDir, renderClaudeMd(readFaf(fafPath)));
+      syncClaudeMd(projectDir, readFaf(fafPath), factsRef);
 
       result.success = true;
       result.direction = 'faf-to-claude';
@@ -96,7 +99,7 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
       // template that lived here dropped Stack and every human_context slot.
       // faf-cli's note is asked before the write, which changes the file.
       const stampNote = legacyStampNoteAt(claudeMdPath, 'CLAUDE.md');
-      writeClaudeMd(projectDir, renderClaudeMd(readFaf(fafPath)));
+      syncClaudeMd(projectDir, readFaf(fafPath), factsRef);
       if (stampNote) {notes.push(stampNote);}
 
       result.success = true;
