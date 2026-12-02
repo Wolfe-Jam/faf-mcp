@@ -38,7 +38,8 @@ AGENTS.md carries the release gate and CI, CLAUDE.md imports AGENTS.md, and ever
 ### CI
 
 - **npm publishes through OIDC Trusted Publishing** on a GitHub release, with provenance (`publish-npm.yml`); no npm token in the repo.
-- TAF receipts from taf-git v3.0.2, the two-job setup ([#125](https://github.com/Wolfe-Jam/faf-mcp/pull/125), [#129](https://github.com/Wolfe-Jam/faf-mcp/pull/129)); the Context7 library refreshes on push to main ([#120](https://github.com/Wolfe-Jam/faf-mcp/pull/120), [#124](https://github.com/Wolfe-Jam/faf-mcp/pull/124)); the MCP Registry publish hands off to mcp-registry-publisher ([#122](https://github.com/Wolfe-Jam/faf-mcp/pull/122)).
+- TAF receipts from taf-git v3.0.2, the two-job setup ([#125](https://github.com/Wolfe-Jam/faf-mcp/pull/125), [#129](https://github.com/Wolfe-Jam/faf-mcp/pull/129)); the Context7 library refreshes on push to main ([#120](https://github.com/Wolfe-Jam/faf-mcp/pull/120), [#124](https://github.com/Wolfe-Jam/faf-mcp/pull/124)); the MCP Registry publish hands off to mcp-registry-publisher ([#122](https://github.com/Wolfe-Jam/faf-mcp/pull/122)); the Homebrew tap update starts with a GitHub App token, not a PAT.
+- **AGENTS.md ships in the package**, so the `@AGENTS.md` import in the shipped CLAUDE.md resolves.
 
 ## [4.2.0] - 2026-11-13 — The Human Slots Edition
 

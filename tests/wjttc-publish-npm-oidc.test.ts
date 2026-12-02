@@ -30,8 +30,13 @@ describe('🏁 WJTTC — npm publish through OIDC', () => {
     expect(t).toContain('registry.npmjs.org/faf-mcp/');
   });
 
-  test('the tag must equal package.json, and the registry publish waits for npm', () => {
-    expect(read('.github/workflows/publish-npm.yml')).toContain('package.json version == release tag');
+  test('every run publishes a tag equal to package.json (a manual retry too), never a prerelease; the registry publish waits for npm', () => {
+    const t = read('.github/workflows/publish-npm.yml');
+    const job = parse(t).jobs.publish;
+    const tagStep = job.steps.find((s: { name?: string }) => s.name === 'package.json version == release tag');
+    expect(tagStep.if).toBeUndefined();
+    expect(tagStep.run).toContain('GITHUB_REF_TYPE" = "tag"');
+    expect(job.if).toContain('prerelease');
     expect(read('.github/workflows/mcp-registry-publish.yml')).toMatch(/registry\.npmjs\.org\/\$\{PKG\}\/\$\{VER\}/);
   });
 });
