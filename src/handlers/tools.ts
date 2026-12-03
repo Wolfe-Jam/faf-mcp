@@ -209,7 +209,8 @@ export class FafToolHandler {
               agents: { type: 'boolean', description: 'Also write AGENTS.md (OpenAI/Codex format)' },
               cursor: { type: 'boolean', description: 'Also write .cursorrules (Cursor IDE format)' },
               gemini: { type: 'boolean', description: 'Also write GEMINI.md (Google Gemini format)' },
-              all: { type: 'boolean', description: 'Write ALL formats: CLAUDE.md + AGENTS.md + .cursorrules + GEMINI.md' },
+              copilot: { type: 'boolean', description: 'Also write .github/copilot-instructions.md (GitHub Copilot format)' },
+              all: { type: 'boolean', description: 'Write ALL formats: CLAUDE.md + AGENTS.md + .cursorrules + GEMINI.md + .github/copilot-instructions.md' },
               path: { type: 'string', description: 'Project path. Sets session context for subsequent calls.' }
             },
             additionalProperties: false
@@ -1100,6 +1101,9 @@ export class FafToolHandler {
     if (args?.gemini) {
       claudeArgs.push('--gemini');
     }
+    if (args?.copilot) {
+      claudeArgs.push('--copilot');
+    }
     if (args?.all) {
       claudeArgs.push('--all');
     }
@@ -1354,7 +1358,7 @@ Call these MCP tools:
 - \`faf_score\` - show AI-readiness
 - \`faf_go\` - guided questions for the human slots, to 100%
 - \`faf_sync\` - reconcile project.faf with package.json (dry-run; \`apply: true\` writes)
-- \`faf_claude\` - write CLAUDE.md from project.faf (\`all: true\` also writes AGENTS.md, .cursorrules, GEMINI.md)
+- \`faf_claude\` - write CLAUDE.md from project.faf (\`all: true\` also writes AGENTS.md, .cursorrules, GEMINI.md, .github/copilot-instructions.md)
 
 ## UX Rules
 1. **Don't offer option menus** - just solve it

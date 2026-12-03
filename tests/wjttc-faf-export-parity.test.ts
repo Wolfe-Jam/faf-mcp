@@ -94,9 +94,10 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
       roots.push(mine.root, theirs.root);
       const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
       expect(res.isError).toBeFalsy();
-      execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor'], { cwd: theirs.work, stdio: 'ignore' });
+      execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor', '--copilot'], { cwd: theirs.work, stdio: 'ignore' });
       execFileSync(process.execPath, [CLI, 'sync'], { cwd: theirs.work, stdio: 'ignore' });
-      for (const f of FILES) {
+      // `all` includes GitHub Copilot's instructions (faf-mcp 4.4.0).
+      for (const f of [...FILES, '.github/copilot-instructions.md']) {
         expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
       }
       const got = fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8');
@@ -212,4 +213,21 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
     expect(all.content[0].text).not.toContain('Run faf_claude so CLAUDE.md imports AGENTS.md.');
     expect(fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8')).toContain('@AGENTS.md');
   });
+
+  for (const layout of ['project.faf', '.faf', 'parent'] as const) {
+    test(`${layout}: faf_claude { copilot } = faf export --copilot (the facts file named as found)`, async () => {
+      const mine = repo(layout);
+      const theirs = repo(layout);
+      roots.push(mine.root, theirs.root);
+      const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, copilot: true } })) as ToolText;
+      expect(res.isError).toBeFalsy();
+      expect(res.content[0].text).toContain('.github/copilot-instructions.md');
+      execFileSync(process.execPath, [CLI, 'export', '--copilot'], { cwd: theirs.work, stdio: 'ignore' });
+      const f = '.github/copilot-instructions.md';
+      expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
+      const ref = layout === '.faf' ? '.faf' : layout === 'parent' ? '../project.faf' : 'project.faf';
+      expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toContain(`claim=${ref}`);
+      expect(fs.existsSync(path.join(mine.work, 'AGENTS.md'))).toBe(false); // copilot alone writes only Copilot + CLAUDE.md
+    });
+  }
 });

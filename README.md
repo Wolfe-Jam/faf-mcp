@@ -218,7 +218,7 @@ Run `faf_go` again until no questions are left.
 
 ```text
 faf_claude { all: true }
-→ Files written: CLAUDE.md · AGENTS.md · .cursorrules · GEMINI.md
+→ Files written: CLAUDE.md · AGENTS.md · .cursorrules · GEMINI.md · .github/copilot-instructions.md
 ```
 
 Each file gets a faf-managed block (`# faf:start` … `# faf:end` in `.cursorrules`). Anything you wrote outside the block stays as it was.
@@ -254,7 +254,7 @@ faf_claude { all: true }    # rewrite the context files
 
 ```text
 # MCP tool calls — ask your IDE's AI
-# Write all four formats from project.faf
+# Write every format from project.faf
 faf_claude { all: true }
 
 # Author .faf from any GitHub repo
@@ -274,7 +274,7 @@ project.faf  ──────────→  CLAUDE.md / AGENTS.md / .cursorr
                     Single source of truth
 ```
 
-- `faf_claude { all: true }` writes all four formats at once
+- `faf_claude { all: true }` writes every format at once, GitHub Copilot's instructions included
 - `faf_agents`, `faf_cursor` and `faf_gemini` can also import an existing file: `merge: true` merges it into `project.faf`
 - Content outside the faf-managed block is preserved, byte for byte
 - Works across teams, branches, sessions
@@ -332,7 +332,7 @@ The 15 Core tools, shown by default:
 | `faf_context` | Set or show the active project path |
 | `faf_about` | What the IANA-registered `.faf` format is, in plain language |
 | **Interop Tools** | |
-| `faf_claude` | Write CLAUDE.md from `project.faf` (`all:true` also writes AGENTS.md, .cursorrules, GEMINI.md) |
+| `faf_claude` | Write CLAUDE.md from `project.faf` (`all:true` also writes AGENTS.md, .cursorrules, GEMINI.md, .github/copilot-instructions.md) |
 | `faf_agents` | Import AGENTS.md into `project.faf`, or write it from `project.faf` |
 | `faf_cursor` | Import .cursorrules into `project.faf`, or write it from `project.faf` |
 | `faf_gemini` | Import GEMINI.md into `project.faf`, or write it from `project.faf` |
