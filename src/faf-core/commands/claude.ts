@@ -3,8 +3,8 @@
  *
  * CLAUDE.md is faf-cli's render of project.faf (the same bytes `faf sync`
  * pushes), injected with faf-cli's injector, so content outside the managed
- * block survives. With agents / cursor / gemini / all it also writes
- * AGENTS.md, .cursorrules and GEMINI.md. Nothing here reads CLAUDE.md back
+ * block survives. With agents / cursor / gemini / copilot / all it also writes
+ * AGENTS.md, .cursorrules, GEMINI.md and .github/copilot-instructions.md. Nothing here reads CLAUDE.md back
  * into project.faf. Backs the `faf_claude` tool, named `faf_bi_sync` before
  * 3.0.1; the old name claimed a two-way sync this code never did.
  */

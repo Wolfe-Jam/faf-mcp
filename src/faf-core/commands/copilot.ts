@@ -52,7 +52,7 @@ export async function copilotExportCommand(
   // facts-file name `faf export` passes to every writer.
   const fafData = readFaf(fafPath);
   const factsRef = factsRefFor(projectPath, fafPath);
-  const note = legacyStampNoteAt(outputPath, 'copilot-instructions.md', undefined, undefined, { root: projectPath });
+  const note = legacyStampNoteAt(outputPath, COPILOT_FILE, undefined, undefined, { root: projectPath });
   writeCopilotInstructions(projectPath, fafData, factsRef);
   const warnings = note ? [note] : [];
 
