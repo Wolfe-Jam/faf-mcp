@@ -3,8 +3,8 @@
  *
  * CLAUDE.md is faf-cli's render of project.faf (the same bytes `faf sync`
  * pushes), injected with faf-cli's injector, so content outside the managed
- * block survives. With agents / cursor / gemini / all it also writes
- * AGENTS.md, .cursorrules and GEMINI.md. Nothing here reads CLAUDE.md back
+ * block survives. With agents / cursor / gemini / copilot / all it also writes
+ * AGENTS.md, .cursorrules, GEMINI.md and .github/copilot-instructions.md. Nothing here reads CLAUDE.md back
  * into project.faf. Backs the `faf_claude` tool, named `faf_bi_sync` before
  * 3.0.1; the old name claimed a two-way sync this code never did.
  */
@@ -14,6 +14,7 @@ import { fileExists } from '../utils/file-utils';
 import { agentsExportCommand } from './agents.js';
 import { cursorExportCommand } from './cursor.js';
 import { geminiExportCommand } from './gemini.js';
+import { COPILOT_FILE, copilotExportCommand } from './copilot.js';
 import { fafCli } from '../../utils/faf-cli-bridge.js';
 import { IMPORT_HINT, NO_FAF } from './facts-messages.js';
 
@@ -22,6 +23,7 @@ export interface ClaudeExportOptions {
   agents?: boolean;
   cursor?: boolean;
   gemini?: boolean;
+  copilot?: boolean;
   all?: boolean;
 }
 
@@ -84,6 +86,7 @@ export async function claudeExportCommand(projectPath?: string, _options: Claude
       [_options.agents || _options.all, 'AGENTS.md', agentsExportCommand],
       [_options.cursor || _options.all, '.cursorrules', cursorExportCommand],
       [_options.gemini || _options.all, 'GEMINI.md', geminiExportCommand],
+      [_options.copilot || _options.all, COPILOT_FILE, copilotExportCommand],
     ];
     for (const [wanted, file, run] of exports) {
       if (!wanted) {continue;}

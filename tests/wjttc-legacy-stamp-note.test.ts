@@ -18,6 +18,7 @@ import { agentsExportCommand } from '../src/faf-core/commands/agents.js';
 import { geminiExportCommand } from '../src/faf-core/commands/gemini.js';
 import { cursorExportCommand } from '../src/faf-core/commands/cursor.js';
 import { claudeExportCommand } from '../src/faf-core/commands/claude.js';
+import { copilotExportCommand } from '../src/faf-core/commands/copilot.js';
 import { FafToolHandler } from '../src/handlers/tools.js';
 import { FafEngineAdapter } from '../src/handlers/engine-adapter.js';
 
@@ -37,14 +38,17 @@ describe('legacy stamp: the note reaches the reply, every line is kept', () => {
   const cases: Array<[string, string, (d: string) => Promise<{ success: boolean; message: string }>]> = [
     ['AGENTS.md', MD_STAMP, d => agentsExportCommand(d, { force: true })],
     ['GEMINI.md', MD_STAMP, d => geminiExportCommand(d, { force: true })],
+    ['.github/copilot-instructions.md', MD_STAMP, d => copilotExportCommand(d, { force: true })],
   ];
   for (const [file, marker, run] of cases) {
     test(file, async () => {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       fs.writeFileSync(path.join(dir, file), stamped(marker));
       const r = await run(dir);
       expect(r.success).toBe(true);
       expect(r.message).toContain(`Exported project.faf to ${file}`);
       expect(r.message).toMatch(/left as you had it/);
+      expect(r.message).toContain(`${file}: faf's block is now on top`); // the note names the file as faf-cli does
       expect(fs.readFileSync(path.join(dir, file), 'utf-8')).toContain(HAND);
     });
   }

@@ -94,9 +94,10 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
       roots.push(mine.root, theirs.root);
       const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
       expect(res.isError).toBeFalsy();
-      execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor'], { cwd: theirs.work, stdio: 'ignore' });
+      execFileSync(process.execPath, [CLI, 'export', '--agents', '--gemini', '--cursor', '--copilot'], { cwd: theirs.work, stdio: 'ignore' });
       execFileSync(process.execPath, [CLI, 'sync'], { cwd: theirs.work, stdio: 'ignore' });
-      for (const f of FILES) {
+      // `all` includes GitHub Copilot's instructions (faf-mcp 4.4.0).
+      for (const f of [...FILES, '.github/copilot-instructions.md']) {
         expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
       }
       const got = fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8');
@@ -211,5 +212,41 @@ describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cl
     const all = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, all: true } })) as ToolText;
     expect(all.content[0].text).not.toContain('Run faf_claude so CLAUDE.md imports AGENTS.md.');
     expect(fs.readFileSync(path.join(mine.work, 'CLAUDE.md'), 'utf-8')).toContain('@AGENTS.md');
+  });
+
+  for (const layout of ['project.faf', '.faf', 'parent'] as const) {
+    test(`${layout}: faf_claude { copilot } = faf export --copilot (the facts file named as found)`, async () => {
+      const mine = repo(layout);
+      const theirs = repo(layout);
+      roots.push(mine.root, theirs.root);
+      const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, copilot: true } })) as ToolText;
+      expect(res.isError).toBeFalsy();
+      expect(res.content[0].text).toContain('.github/copilot-instructions.md');
+      execFileSync(process.execPath, [CLI, 'export', '--copilot'], { cwd: theirs.work, stdio: 'ignore' });
+      const f = '.github/copilot-instructions.md';
+      expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toBe(fs.readFileSync(path.join(theirs.work, f), 'utf-8'));
+      const ref = layout === '.faf' ? '.faf' : layout === 'parent' ? '../project.faf' : 'project.faf';
+      expect(fs.readFileSync(path.join(mine.work, f), 'utf-8')).toContain(`claim=${ref}`);
+      expect(fs.existsSync(path.join(mine.work, 'AGENTS.md'))).toBe(false); // copilot alone writes only Copilot + CLAUDE.md
+    });
+  }
+
+  test('a refused Copilot file (a .github link out of the folder, or not UTF-8): CLAUDE.md is still written, the Copilot file is not, and the reply names why', async () => {
+    const out = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'faf-cop-out-')));
+    roots.push(out);
+    for (const [label, setup] of [
+      ['link out', (w: string) => fs.symlinkSync(out, path.join(w, '.github'))],
+      ['not UTF-8', (w: string) => { fs.mkdirSync(path.join(w, '.github')); fs.writeFileSync(path.join(w, '.github', 'copilot-instructions.md'), Buffer.from([0xff, 0xfe, 0x00, 0x41])); }],
+    ] as const) {
+      const mine = repo('project.faf');
+      roots.push(mine.root);
+      setup(mine.work);
+      const before = fs.existsSync(path.join(mine.work, '.github', 'copilot-instructions.md')) ? fs.readFileSync(path.join(mine.work, '.github', 'copilot-instructions.md')) : null;
+      const res = (await client.callTool({ name: 'faf_claude', arguments: { path: mine.work, copilot: true } })) as ToolText;
+      expect(fs.existsSync(path.join(mine.work, 'CLAUDE.md'))).toBe(true);
+      expect(res.content[0].text).toContain('.github/copilot-instructions.md not written');
+      if (label === 'link out') {expect(fs.readdirSync(out)).toEqual([]);}
+      else {expect(fs.readFileSync(path.join(mine.work, '.github', 'copilot-instructions.md'))).toEqual(before);}
+    }
   });
 });
