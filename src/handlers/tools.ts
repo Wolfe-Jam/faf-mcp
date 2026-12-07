@@ -931,7 +931,7 @@ export class FafToolHandler {
       }
 
       const { assembleFreshFaf, writeFaf, readFafRaw, scoreFafYaml } = await fafCli;
-      writeFaf(fafPath, assembleFreshFaf(targetDir) as any);
+      writeFaf(fafPath, assembleFreshFaf(targetDir));
       const score = scoreFafYaml(readFafRaw(fafPath));
 
       // Like `cd` + `faf init`: the new project becomes the current one, so the
@@ -1542,8 +1542,8 @@ Call these MCP tools:
   private async suggestionLine(dir: string, fafPath?: string): Promise<string> {
     const { suggestionNote, readFaf, isPlaceholder } = await fafCli;
     let faf: Record<string, unknown> | undefined;
-    try { faf = readFaf(fafPath ?? pathModule.join(dir, 'project.faf')) as unknown as Record<string, unknown>; } catch { faf = undefined; }
-    const note = suggestionNote(dir, faf as any);
+    try { faf = readFaf(fafPath ?? pathModule.join(dir, 'project.faf')); } catch { faf = undefined; }
+    const note = suggestionNote(dir, faf);
     if (note) {return note.replace("'faf go'", 'faf_go');}
     const mapping = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : {});
     const project = mapping(faf?.project);
@@ -1576,7 +1576,7 @@ Call these MCP tools:
       // its source. Nothing is written, apply or not.
       const { suggestIntent, readFaf } = await fafCli;
       let faf: Record<string, unknown> | undefined;
-      try { faf = readFaf(fafResult.path) as unknown as Record<string, unknown>; } catch { faf = undefined; }
+      try { faf = readFaf(fafResult.path); } catch { faf = undefined; }
       const suggested = Object.entries(suggestIntent(cwd, faf as any) as Record<string, { value: string; source: string }>);
 
       let output = `📖 FAF README Extraction\n\n`;
@@ -2132,11 +2132,11 @@ Call these MCP tools:
       let fafPath: string;
       if (existingPath) {
         fafPath = existingPath;
-        writeFaf(fafPath, updateExistingFaf(cwd, readFaf(existingPath) as unknown as Record<string, unknown>) as any);
+        writeFaf(fafPath, updateExistingFaf(cwd, readFaf(existingPath)));
         steps.push('✅ Merged fresh facts into existing project.faf (existing values preserved)');
       } else {
         fafPath = path.join(cwd, 'project.faf');
-        writeFaf(fafPath, assembleFreshFaf(cwd) as any);
+        writeFaf(fafPath, assembleFreshFaf(cwd));
         steps.push('✅ Created project.faf');
       }
 

@@ -224,7 +224,7 @@ async function keepMode(from: string, to: string): Promise<void> {
 }
 
 function errCode(err: unknown): string | undefined {
-  return typeof err === 'object' && err !== null && 'code' in err ? String((err as { code: unknown }).code) : undefined;
+  return typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : undefined;
 }
 
 function existsNoFollow(p: string): boolean {
