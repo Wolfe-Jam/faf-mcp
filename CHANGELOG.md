@@ -8,6 +8,21 @@ All notable changes to faf-mcp will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **GitHub Copilot's instructions.** `faf_claude { copilot: true }` writes `.github/copilot-instructions.md` with faf-cli's own writer, as `faf export --copilot` does, and `all` includes it (#132).
+
+### Changed
+
+- **faf-cli 8.15.0 inside** (floor `^8.15.0`). `faf_init`, `faf_auto` and `faf_git` name the project from its own manifest on every stack (8.14.0), and write its build, test and lint commands from what the repo declares, run with its own tools: `uv run pytest`, `./mvnw test`, `dotnet test` (8.15.0).
+
+### Fixed
+
+- **`faf_init` with no path writes in the current directory**, as its description says, and refuses the home folder or a filesystem root. It used to write `~/Projects/unnamed-project/project.faf` and move the session there (#117).
+- **`faf_sync` counts each field once.** With two frontend frameworks in package.json, the dry run said 2 changes and apply said 3; both now count one per field (#119).
+
 ## [4.3.0] - 2026-12-02 — The Same Bytes Edition
 
 **faf-mcp as faf-cli's twin: same finder, reader, names and writers.**

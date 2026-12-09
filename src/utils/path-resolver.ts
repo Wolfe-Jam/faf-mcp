@@ -25,7 +25,7 @@ export interface PathResolution {
   projectPath: string;
   fafFilePath: string;
   projectName: string;
-  source: 'user-explicit' | 'user-name' | 'ai-inference' | 'fallback';
+  source: 'user-explicit' | 'user-name' | 'ai-inference' | 'fallback' | 'current-directory';
 }
 
 /**
@@ -259,7 +259,8 @@ export function formatPathConfirmation(resolution: PathResolution): string {
     'user-explicit': '✓',
     'user-name': '✓',
     'ai-inference': '🤖',
-    'fallback': '⚠️'
+    'fallback': '⚠️',
+    'current-directory': '✓'
   };
 
   const emoji = sourceEmoji[resolution.source];

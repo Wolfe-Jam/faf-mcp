@@ -908,8 +908,31 @@ export class FafToolHandler {
     // .faf-dna birth record (faf_dna writes that on its first call).
     try {
       // Path resolution unchanged (supports "my-app", "~/Projects/my-app", "/full/path")
+      // No path: the session's current directory, as the description says
+      // (#117; it used to fall back to ~/Projects/unnamed-project). Like
+      // `faf init`, never the home folder or a filesystem root.
       const userInput = args?.path;
-      const resolution = resolveProjectPath(userInput);
+      let resolution;
+      if (userInput === undefined || userInput === null || userInput === '') {
+        const cwd = pathModule.resolve(this.engineAdapter.getWorkingDirectory());
+        if (cwd === pathModule.resolve(os.homedir()) || cwd === pathModule.parse(cwd).root) {
+          return {
+            content: [{
+              type: 'text',
+              text: `🚀 FAF Initialization:\n\n⚠️ The current directory is ${cwd}, the home folder or a filesystem root, so faf_init wrote nothing.\n💡 Pass path: the project folder (or set it first with faf_context).`
+            }],
+            isError: true
+          };
+        }
+        resolution = {
+          projectPath: cwd,
+          fafFilePath: pathModule.join(cwd, 'project.faf'),
+          projectName: pathModule.basename(cwd),
+          source: 'current-directory' as const
+        };
+      } else {
+        resolution = resolveProjectPath(userInput);
+      }
 
       const targetDir = resolution.projectPath;
       const fafPath = resolution.fafFilePath;
