@@ -70,14 +70,13 @@ export async function syncFafFile(projectPath?: string, options: SyncOptions = {
     // Dry run (the default): report the fields that would change and write
     // nothing. `apply` is the MCP parameter that maps to `auto`.
     if (options.dryRun || !options.auto) {
-      // One line per field, last detected value wins — exactly what apply writes.
-      const unique = [...new Map(changes.map((c) => [c.path, c])).values()];
+      // One line per field (detection keeps the last value found) — exactly what apply writes.
       return {
         success: true,
-        changesDetected: unique.length,
+        changesDetected: changes.length,
         changesApplied: 0,
-        changes: unique.map(({ path: fieldPath, oldValue, newValue }) => ({ path: fieldPath, oldValue, newValue })),
-        message: `Would update ${unique.length} field(s). Pass apply: true to write them.`
+        changes: changes.map(({ path: fieldPath, oldValue, newValue }) => ({ path: fieldPath, oldValue, newValue })),
+        message: `Would update ${changes.length} field(s). Pass apply: true to write them.`
       };
     }
 
@@ -191,7 +190,15 @@ async function detectProjectChanges(fafData: any, projectRoot: string): Promise<
     // Continue with what we have
   }
 
-  return changes;
+  // One change per field, the last one found (#119): with two frontend
+  // frameworks in package.json both target stack.frontend, and the dry run
+  // and apply must count the same changes.
+  const byPath = new Map<string, ProjectChange>();
+  for (const change of changes) {
+    byPath.delete(change.path);
+    byPath.set(change.path, change);
+  }
+  return [...byPath.values()];
 }
 
 function applyChanges(fafData: any, changes: ProjectChange[]): void {
