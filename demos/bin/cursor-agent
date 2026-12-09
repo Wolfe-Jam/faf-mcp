@@ -1,0 +1,9 @@
+#!/bin/sh
+# Grok Build (the Cursor CLI) with faf-mcp as its only MCP server: its own
+# GROK_HOME (none of your config), your sign-in read in place, and no Claude
+# or Cursor MCP imports. The unset line is only needed when recording from
+# inside a Claude Code session.
+unset CLAUDECODE CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_CHILD_NOTES_DIR CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_MESSAGING_SOCKET CLAUDE_CODE_MESSAGING_TOKEN CLAUDE_CODE_SESSION_ID CLAUDE_CODE_SESSION_ATTENDED CLAUDE_PID
+export GROK_HOME="$HOME/.cache/faf-demo-grok-home" GROK_AUTH_PATH="$HOME/.grok/auth.json"
+export GROK_CURSOR_MCPS_ENABLED=false GROK_CLAUDE_MCPS_ENABLED=false GROK_CURSOR_SKILLS_ENABLED=false GROK_CLAUDE_SKILLS_ENABLED=false
+exec "$HOME/.local/bin/cursor-agent" "$@"
