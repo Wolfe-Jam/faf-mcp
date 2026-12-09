@@ -1,13 +1,95 @@
 <!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
 <!-- faf: doc=readme | canonical=project.faf | score=100 | family=FAF -->
 
-<div style="display: flex; align-items: center; gap: 12px;">
-  <img src="https://www.faf.one/orange-smiley.svg" alt="FAF" width="40" />
-  <div>
-    <h1 style="margin: 0; color: #FF8C00;">.FAF Context</h1>
-    <p style="margin: 4px 0 0 0;"><strong>Persistent Project Context for Cursor, IDEs and VS Code. Define once. Sync everywhere.</strong> <sub>npm: <code>faf-mcp</code></sub></p>
-  </div>
+<div align="center">
+
+<h1>
+<img src="https://www.faf.one/orange-smiley.svg" alt="FAF" width="72" /><br>
+faf-mcp
+</h1>
+
+**FAF defines. AGENTS.md instructs. AI codes.**
+
+[![npm](https://img.shields.io/npm/v/faf-mcp?color=CB3837)](https://www.npmjs.com/package/faf-mcp)
+[![MCP Registry: one.faf/faf-mcp](https://img.shields.io/badge/MCP_Registry-one.faf%2Ffaf--mcp-blueviolet)](https://registry.modelcontextprotocol.io/v0.1/servers?search=one.faf%2Ffaf-mcp)
+[![IANA vnd.faf+yaml](https://img.shields.io/badge/IANA-vnd.faf%2Byaml-008B8B)](https://www.iana.org/assignments/media-types/application/vnd.faf+yaml)
+
+The FAF MCP server for Cursor and every MCP IDE. Your editor's AI reads your repo, writes `project.faf`, then every agent's context file from it.
+
+![Grok Build (the Cursor CLI) with faf-mcp: one prompt, faf_auto writes project.faf at 35%, then the user confirms the goal and what, and every agent's context file is written at 47%](https://raw.githubusercontent.com/Wolfe-Jam/faf-mcp/main/demos/faf-mcp.gif)
+
+<sub>A real run in Grok Build, the Cursor CLI, with faf-mcp 4.3.0 from npm, at 3× speed with the model's waits cut: one prompt writes <code>project.faf</code> (35%), the user confirms the goal from README.md and <code>what</code> from package.json, and CLAUDE.md, AGENTS.md, .cursorrules and GEMINI.md are written (47%) (<a href="./demos/faf-mcp.tape">tape</a>, recorded with <a href="https://github.com/charmbracelet/vhs">VHS</a>).</sub>
+
 </div>
+
+**Cursor, one click:** [![Add .FAF Context to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=faf-mcp&config=eyJjb21tYW5kIjoiYnVueCIsImFyZ3MiOlsiZmFmLW1jcCJdfQ==)
+
+```json
+{"mcpServers": {"faf": {"command": "bunx", "args": ["faf-mcp"]}}}
+```
+
+Then ask your editor's AI: *"Use FAF to set up this project."* Windsurf, Cline, VS Code and the rest: [Quick Start](#quick-start).
+
+- **From your real repo:** language, framework, type and stack come from your files, scored by faf-cli.
+- **You confirm the rest:** the goal and six W's are offered with their source (README.md, package.json), and only what you confirm is written.
+- **One file, every agent:** `faf_claude { all: true }` writes AGENTS.md, .cursorrules, GEMINI.md, CLAUDE.md and Copilot's instructions from `project.faf`.
+
+⭐ [Star faf-cli on GitHub](https://github.com/Wolfe-Jam/faf-cli), the CLI this server is built on, if it saves you re-explaining your project to your editor's AI.
+
+---
+
+## How it works
+
+| Step | Tool | You get |
+|------|------|---------|
+| **1. Detect** | `faf_auto` | `project.faf` from your repo, scored |
+| **2. Confirm** | `faf_go` | each suggestion with its source; only what you confirm is written |
+| **3. Write** | `faf_claude { all: true }` | AGENTS.md · .cursorrules · GEMINI.md · CLAUDE.md · `.github/copilot-instructions.md` |
+
+You maintain `.cursorrules`. Your teammate uses `AGENTS.md`. Someone on the team just switched to Gemini. Every AI tool wants its own context file — and they all say the same thing in different formats.
+
+**faf-mcp is the dedicated MCP server for Cursor, Windsurf, Cline, VS Code, and every non-Claude platform.** One `.faf` file in your repo, synced to every format your team needs.
+
+**Context for Cursor & IDE agents:** faf-cli authors the files this server syncs — `bunx faf export --agents`, zero-install and git-native. See [FAF-CLI for Cursor & IDE agents 👀](https://github.com/Wolfe-Jam/faf-cli/blob/main/docs/faf-cli-for-agents.md).
+
+```
+                      project.faf
+                           │
+          ┌────────┬───────┴───────┬────────────┐
+          ▼        ▼               ▼            ▼
+      CLAUDE.md  AGENTS.md  .cursorrules  GEMINI.md
+      (Claude)   (Codex)      (Cursor)    (Gemini)
+```
+
+---
+
+## Quick Start
+
+**Cursor — one click:** [![Add .FAF Context to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=faf-mcp&config=eyJjb21tYW5kIjoiYnVueCIsImFyZ3MiOlsiZmFmLW1jcCJdfQ==)
+
+**Everywhere else:**
+
+```bash
+bunx faf-mcp
+```
+
+Add to your MCP config:
+
+```json
+{"mcpServers": {"faf": {"command": "bunx", "args": ["faf-mcp"]}}}
+```
+
+| Platform | Config File |
+|----------|-------------|
+| **Cursor** | `~/.cursor/mcp.json` |
+| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` |
+| **Cline** | Cline MCP settings |
+| **VS Code** | MCP extension config |
+| **Claude Desktop** | Use [claude-faf-mcp](https://github.com/Wolfe-Jam/claude-faf-mcp) |
+
+---
+
+## About this server
 
 [![npm](https://img.shields.io/npm/v/faf-mcp?color=008B8B)](https://www.npmjs.com/package/faf-mcp)[![downloads](https://img.shields.io/npm/dm/faf-mcp?color=008B8B&label=downloads)](https://www.npmjs.com/package/faf-mcp)
 [![FAF Trophy 100%](https://img.shields.io/badge/FAF-%E2%9C%AA%20100%25-000000?labelColor=FF6B35)](https://faf.one)
@@ -18,8 +100,6 @@
 **Home:** [wolfe-jam.github.io/faf-mcp](https://wolfe-jam.github.io/faf-mcp/)
 
 **.FAF Context** is the MCP server for the IDE side of FAF. One `project.faf` in your repo, and every AI tool's context file is authored from it — AGENTS.md, .cursorrules, GEMINI.md, CLAUDE.md — and scored, so you know exactly where to focus. It runs locally over stdio on the same faf-cli the terminal uses. The FAF ecosystem it belongs to has comfortably passed 100k downloads across npm and PyPI ([live count](https://faf.one/downloads)).
-
-⭐ [Star it on GitHub](https://github.com/Wolfe-Jam/faf-mcp): bookmarks it for you, helps other devs find it too.
 
 [![CI](https://github.com/Wolfe-Jam/faf-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Wolfe-Jam/faf-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -109,49 +189,6 @@ AGENTS.md carries the release gate and CI, CLAUDE.md imports AGENTS.md, and ever
 - **The Mk3 engine is deleted.** 44 unreachable modules, ~15,900 lines; the tarball halves. `prebuild` clears `dist/` so nothing deleted ever ships again.
 - **Resource URIs** are `faf://context` and `faf://status`; `claude-faf://` remains readable as an alias for this release.
 - **Node 22 or newer.** 18 and 20 are end of life; the CI matrix runs 22 and 24 and a guard keeps the floor honest.
-
----
-
-## Define once. Sync everywhere.
-
-You maintain `.cursorrules`. Your teammate uses `AGENTS.md`. Someone on the team just switched to Gemini. Every AI tool wants its own context file — and they all say the same thing in different formats.
-
-**faf-mcp is the dedicated MCP server for Cursor, Windsurf, Cline, VS Code, and every non-Claude platform.** One `.faf` file in your repo, synced to every format your team needs.
-
-**Context for Cursor & IDE agents:** faf-cli authors the files this server syncs — `bunx faf export --agents`, zero-install and git-native. See [FAF-CLI for Cursor & IDE agents 👀](https://github.com/Wolfe-Jam/faf-cli/blob/main/docs/faf-cli-for-agents.md).
-
-```
-                      project.faf
-                           │
-          ┌────────┬───────┴───────┬────────────┐
-          ▼        ▼               ▼            ▼
-      CLAUDE.md  AGENTS.md  .cursorrules  GEMINI.md
-      (Claude)   (Codex)      (Cursor)    (Gemini)
-```
-
-### Quick Start
-
-**Cursor — one click:** [![Add .FAF Context to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](cursor://anysphere.cursor-deeplink/mcp/install?name=faf-mcp&config=eyJjb21tYW5kIjoiYnVueCIsImFyZ3MiOlsiZmFmLW1jcCJdfQ==)
-
-**Everywhere else:**
-
-```bash
-bunx faf-mcp
-```
-
-Add to your MCP config:
-
-```json
-{"mcpServers": {"faf": {"command": "bunx", "args": ["faf-mcp"]}}}
-```
-
-| Platform | Config File |
-|----------|-------------|
-| **Cursor** | `~/.cursor/mcp.json` |
-| **Windsurf** | `~/.codeium/windsurf/mcp_config.json` |
-| **Cline** | Cline MCP settings |
-| **VS Code** | MCP extension config |
-| **Claude Desktop** | Use [claude-faf-mcp](https://github.com/Wolfe-Jam/claude-faf-mcp) |
 
 ---
 
