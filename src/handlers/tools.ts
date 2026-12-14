@@ -8,7 +8,7 @@ import * as pathModule from 'path';
 import { findFafFile } from '../utils/faf-file-finder.js';
 import { confinePath, PathConfinementError } from '../utils/safe-path';
 import { VERSION } from '../version';
-import { resolveProjectPath, formatPathConfirmation } from '../utils/path-resolver';
+import { resolveProjectPath, formatPathConfirmation, getProjectsDirectory } from '../utils/path-resolver';
 // v2.1.1: single-source scoring — same path the championship handler uses.
 // faf_score now reads faf-cli's real scorer (the IANA-spec one) instead of
 // the legacy 40+30+15+14 file-presence pseudo-score. NEVER reimplement
@@ -930,10 +930,17 @@ export class FafToolHandler {
         if (err instanceof PathConfinementError) {return { content: [{ type: 'text', text: `PATH DENIED\n\n${err.message}` }], isError: true };}
         throw err;
       }
-      // 2. Never the home folder or / (faf-cli isNonProjectRoot).
+      // 2. Never the home folder or / (faf-cli isNonProjectRoot), and never
+      //    the ~/Projects folder itself: a name that comes out empty ("!!!"),
+      //    or "." on a server whose working folder fell back to ~/Projects.
       const { isNonProjectRoot, projectRootProblem } = await fafCli;
       if (isNonProjectRoot(targetDir)) {
         return refuse(`${targetDir} is your home folder or the filesystem root, not a project, so nothing was written. Pass path: the project's folder, e.g. ~/Projects/my-app.`);
+      }
+      const projectsDir = getProjectsDirectory();
+      const realProjectsDir = fs.existsSync(projectsDir) ? fs.realpathSync(projectsDir) : pathModule.resolve(projectsDir);
+      if (pathModule.resolve(targetDir) === realProjectsDir) {
+        return refuse(`${targetDir} is the folder your projects live in, not a project, so nothing was written. Pass a project name or path, e.g. ~/Projects/my-app.`);
       }
       // 3. A new project.faf goes only in a project's root folder (faf-cli
       //    projectRootProblem, 8.16): a new folder outside a git repo is a

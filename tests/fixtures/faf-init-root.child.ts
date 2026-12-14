@@ -107,6 +107,22 @@ describe('#137 — faf_init follows faf init\'s folder rules (fake HOME)', () =>
     expect(fs.existsSync(path.join(repo, 'src', 'lib', 'project.faf'))).toBe(false);
   });
 
+  test('a name that comes out empty, or "." resolving to ~/Projects, never writes into ~/Projects itself', async () => {
+    const projects = path.join(home, 'Projects');
+    fs.rmSync(projects, { recursive: true, force: true });
+    fs.mkdirSync(projects, { recursive: true });
+    for (const p of [' ~', '!!!', '@']) {
+      const r: any = await handler.callTool('faf_init', { path: p });
+      expect(r.isError).toBe(true);
+      expect(textOf(r)).toContain('Pass a project name or path');
+    }
+    const adapter = new FafEngineAdapter('native');
+    adapter.setWorkingDirectory(projects);
+    const dot: any = await new FafToolHandler(adapter).callTool('faf_init', { path: '.' });
+    expect(dot.isError).toBe(true);
+    expect(fs.existsSync(path.join(projects, 'project.faf'))).toBe(false);
+  });
+
   test('FAF_ALLOWED_ROOTS, when set, is honoured', async () => {
     process.env.FAF_ALLOWED_ROOTS = work;
     try {
