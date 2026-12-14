@@ -903,23 +903,29 @@ export class FafToolHandler {
     // scoreFafYaml), on the folder the path resolves to. Until 3.0.1 this
     // wrote its own legacy template (no format version, `project:` as a
     // plain string) that scored 0% whatever the folder held, failed faf_trust and
-    // crashed faf_go. Two steps of `faf init` are not exported by faf-cli
-    // 7.12 and are not repeated here: the home/root refusal and the
-    // .faf-dna birth record (faf_dna writes that on its first call).
+    // crashed faf_go. The folder rules of `faf init` are applied below; its
+    // .faf-dna birth record is not (faf_dna writes that on its first call).
     try {
-      // Path resolution unchanged (supports "my-app", "~/Projects/my-app", "/full/path")
+      // "my-app", "~/Projects/my-app" and "/full/path" resolve as before.
+      // "~", "." and ".." are folders, not project names: home (then refused
+      // below) and the working folder.
       const userInput = args?.path;
-      const resolution = resolveProjectPath(userInput);
+      const asFolder = userInput === '~'
+        ? os.homedir()
+        : userInput === '.' || userInput === '..'
+          ? pathModule.resolve(this.engineAdapter.getWorkingDirectory(), userInput)
+          : null;
+      const resolution = resolveProjectPath(asFolder ?? userInput);
 
-      const targetDir = resolution.projectPath;
-      const fafPath = resolution.fafFilePath;
+      let targetDir = resolution.projectPath;
       const refuse = (text: string): CallToolResult => ({ content: [{ type: 'text', text: `🚀 FAF Initialization:\n\n❌ ${text}` }], isError: true });
 
       // The same folder rules as `faf init` (faf-cli is the source of truth),
       // all checked before any folder is created:
       // 1. FAF_ALLOWED_ROOTS, when set, is honoured (through symlinks).
       try {
-        confinePath(targetDir);
+        // The real folder (through symlinks): every check below runs on it.
+        targetDir = confinePath(targetDir);
       } catch (err) {
         if (err instanceof PathConfinementError) {return { content: [{ type: 'text', text: `PATH DENIED\n\n${err.message}` }], isError: true };}
         throw err;
@@ -944,6 +950,7 @@ export class FafToolHandler {
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
       }
+      const fafPath = pathModule.join(targetDir, 'project.faf');
 
       // Check if any FAF file exists and force flag
       const existingFaf = await findFafFile(targetDir);

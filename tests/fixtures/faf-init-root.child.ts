@@ -73,6 +73,40 @@ describe('#137 — faf_init follows faf init\'s folder rules (fake HOME)', () =>
     expect(fs.existsSync(path.join(repo, 'src'))).toBe(false);
   });
 
+  test('"~" is the home folder, refused with a path to pass; nothing lands in ~/Projects', async () => {
+    fs.mkdirSync(path.join(home, 'Projects'), { recursive: true });
+    const r: any = await handler.callTool('faf_init', { path: '~' });
+    expect(r.isError).toBe(true);
+    expect(textOf(r)).toContain('Pass path');
+    expect(fs.existsSync(path.join(home, 'Projects', 'project.faf'))).toBe(false);
+    expect(fs.existsSync(path.join(home, 'project.faf'))).toBe(false);
+  });
+
+  test('"." is the working folder, not a project name', async () => {
+    const repo = path.join(work, 'repo-dot');
+    fs.mkdirSync(repo, { recursive: true });
+    execFileSync('git', ['init', '-q', repo]);
+    fs.writeFileSync(path.join(repo, 'package.json'), '{"name":"acme-dot","version":"1.0.0"}');
+    const adapter = new FafEngineAdapter('native');
+    adapter.setWorkingDirectory(repo);
+    const r: any = await new FafToolHandler(adapter).callTool('faf_init', { path: '.' });
+    expect(r.isError).toBeFalsy();
+    expect(fs.existsSync(path.join(repo, 'project.faf'))).toBe(true);
+    expect(fs.existsSync(path.join(home, 'Projects', 'project.faf'))).toBe(false);
+  });
+
+  test('a symlink to a subfolder of a git repo is refused like the subfolder', async () => {
+    const repo = path.join(work, 'repo-link');
+    fs.mkdirSync(path.join(repo, 'src', 'lib'), { recursive: true });
+    execFileSync('git', ['init', '-q', repo]);
+    fs.writeFileSync(path.join(repo, 'package.json'), '{"name":"acme-link","version":"1.0.0"}');
+    const link = path.join(work, 'liblink');
+    fs.symlinkSync(path.join(repo, 'src', 'lib'), link);
+    const r: any = await handler.callTool('faf_init', { path: link });
+    expect(r.isError).toBe(true);
+    expect(fs.existsSync(path.join(repo, 'src', 'lib', 'project.faf'))).toBe(false);
+  });
+
   test('FAF_ALLOWED_ROOTS, when set, is honoured', async () => {
     process.env.FAF_ALLOWED_ROOTS = work;
     try {
