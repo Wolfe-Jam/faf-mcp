@@ -913,8 +913,34 @@ export class FafToolHandler {
 
       const targetDir = resolution.projectPath;
       const fafPath = resolution.fafFilePath;
+      const refuse = (text: string): CallToolResult => ({ content: [{ type: 'text', text: `🚀 FAF Initialization:\n\n❌ ${text}` }], isError: true });
 
-      // Ensure project directory exists
+      // The same folder rules as `faf init` (faf-cli is the source of truth),
+      // all checked before any folder is created:
+      // 1. FAF_ALLOWED_ROOTS, when set, is honoured (through symlinks).
+      try {
+        confinePath(targetDir);
+      } catch (err) {
+        if (err instanceof PathConfinementError) {return { content: [{ type: 'text', text: `PATH DENIED\n\n${err.message}` }], isError: true };}
+        throw err;
+      }
+      // 2. Never the home folder or / (faf-cli isNonProjectRoot).
+      const { isNonProjectRoot, projectRootProblem } = await fafCli;
+      if (isNonProjectRoot(targetDir)) {
+        return refuse(`${targetDir} is your home folder or the filesystem root, not a project, so nothing was written. Pass path: the project's folder, e.g. ~/Projects/my-app.`);
+      }
+      // 3. A new project.faf goes only in a project's root folder (faf-cli
+      //    projectRootProblem, 8.16): a new folder outside a git repo is a
+      //    root; a subfolder of a repo without its own manifest is not. A file
+      //    already there is the user's (force replaces it).
+      const hasFaf = fs.existsSync(pathModule.join(targetDir, 'project.faf')) || fs.existsSync(pathModule.join(targetDir, '.faf'));
+      if (!hasFaf) {
+        const problem = projectRootProblem(targetDir);
+        if (problem !== null) {return refuse(`${problem} Nothing was changed.`);}
+      }
+
+      // Create the folder when it isn't there: how a new project starts from a
+      // host with no `cd`.
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
       }
