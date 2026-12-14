@@ -45,7 +45,7 @@ function repo(layout: 'project.faf' | '.faf' | 'parent'): { root: string; work: 
   return { root, work };
 }
 
-describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cli 8.15.0)', () => {
+describe('🏁 WJTTC — faf-mcp writes what faf export / faf sync write (faf-cli 8.17.0)', () => {
   let client: Client;
   let server: FafMcpServer;
   const roots: string[] = [];

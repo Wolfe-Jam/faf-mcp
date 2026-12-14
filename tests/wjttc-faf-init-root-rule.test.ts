@@ -22,7 +22,7 @@ describe.skipIf(process.platform === 'win32')('🏁 WJTTC — faf_init folder ru
       const out = run.stdout.toString() + run.stderr.toString();
       if (run.exitCode !== 0) {console.error(out);}
       expect(run.exitCode).toBe(0);
-      expect(out).toMatch(/\b12 pass\b/);
+      expect(out).toMatch(/\b18 pass\b/);
     } finally {
       fs.rmSync(base, { recursive: true, force: true });
     }

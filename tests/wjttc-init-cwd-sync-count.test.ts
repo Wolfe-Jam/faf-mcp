@@ -37,15 +37,8 @@ describe('#117 — faf_init {} uses the current directory', () => {
     expect(adapter.getWorkingDirectory()).toBe(dir);
   });
 
-  test('refuses the home folder and writes nothing there', async () => {
-    const adapter = new FafEngineAdapter();
-    adapter.setWorkingDirectory(os.homedir());
-    const existed = fs.existsSync(path.join(os.homedir(), 'project.faf'));
-    const r = await new FafToolHandler(adapter).callTool('faf_init', {});
-    expect(r.isError).toBe(true);
-    expect(text(r)).toContain('nothing was written');
-    expect(fs.existsSync(path.join(os.homedir(), 'project.faf'))).toBe(existed);
-  });
+  // The no-path refusals (home, /, ~/Projects, a repo subfolder, FAF_ALLOWED_ROOTS)
+  // run under a fake HOME: tests/fixtures/faf-init-root.child.ts.
 });
 
 describe('#119 — faf_sync counts each field once', () => {

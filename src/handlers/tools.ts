@@ -913,7 +913,9 @@ export class FafToolHandler {
       // refused below, as `faf init` refuses them.
       const userInput = args?.path;
       const noPath = userInput === undefined || userInput === null || userInput === '';
-      const wd = this.engineAdapter.getWorkingDirectory();
+      // The working folder can be relative (FAF_WORKING_DIR=my-app): resolve it,
+      // so it is a folder, never read as a project name.
+      const wd = pathModule.resolve(this.engineAdapter.getWorkingDirectory());
       const asFolder = noPath
         ? wd
         : userInput === '~'
