@@ -8,7 +8,7 @@ import * as pathModule from 'path';
 import { findFafFile } from '../utils/faf-file-finder.js';
 import { confinePath, PathConfinementError } from '../utils/safe-path';
 import { VERSION } from '../version';
-import { resolveProjectPath, formatPathConfirmation } from '../utils/path-resolver';
+import { resolveProjectPath, formatPathConfirmation, getProjectsDirectory } from '../utils/path-resolver';
 // v2.1.1: single-source scoring — same path the championship handler uses.
 // faf_score now reads faf-cli's real scorer (the IANA-spec one) instead of
 // the legacy 40+30+15+14 file-presence pseudo-score. NEVER reimplement
@@ -903,44 +903,67 @@ export class FafToolHandler {
     // scoreFafYaml), on the folder the path resolves to. Until 3.0.1 this
     // wrote its own legacy template (no format version, `project:` as a
     // plain string) that scored 0% whatever the folder held, failed faf_trust and
-    // crashed faf_go. Two steps of `faf init` are not exported by faf-cli
-    // 7.12 and are not repeated here: the home/root refusal and the
-    // .faf-dna birth record (faf_dna writes that on its first call).
+    // crashed faf_go. The folder rules of `faf init` are applied below; its
+    // .faf-dna birth record is not (faf_dna writes that on its first call).
     try {
-      // Path resolution unchanged (supports "my-app", "~/Projects/my-app", "/full/path")
       // No path: the session's current directory, as the description says
-      // (#117; it used to fall back to ~/Projects/unnamed-project). Like
-      // `faf init`, never the home folder or a filesystem root.
+      // (#117; it used to fall back to ~/Projects/unnamed-project). "~", "."
+      // and ".." are folders, not project names. "my-app", "~/Projects/my-app"
+      // and "/full/path" resolve as before. Home, / and ~/Projects itself are
+      // refused below, as `faf init` refuses them.
       const userInput = args?.path;
-      let resolution;
-      if (userInput === undefined || userInput === null || userInput === '') {
-        const cwd = pathModule.resolve(this.engineAdapter.getWorkingDirectory());
-        if (cwd === pathModule.resolve(os.homedir()) || cwd === pathModule.parse(cwd).root) {
-          return {
-            content: [{
-              type: 'text',
-              text: `🚀 FAF Initialization:\n\n⚠️ The current directory is ${cwd}, the home folder or a filesystem root, so faf_init wrote nothing.\n💡 Pass path: the project folder (or set it first with faf_context).`
-            }],
-            isError: true
-          };
-        }
-        resolution = {
-          projectPath: cwd,
-          fafFilePath: pathModule.join(cwd, 'project.faf'),
-          projectName: pathModule.basename(cwd),
-          source: 'current-directory' as const
-        };
-      } else {
-        resolution = resolveProjectPath(userInput);
+      const noPath = userInput === undefined || userInput === null || userInput === '';
+      const wd = this.engineAdapter.getWorkingDirectory();
+      const asFolder = noPath
+        ? wd
+        : userInput === '~'
+          ? os.homedir()
+          : userInput === '.' || userInput === '..'
+            ? pathModule.resolve(wd, userInput)
+            : null;
+      const resolution = resolveProjectPath(asFolder ?? userInput);
+
+      let targetDir = resolution.projectPath;
+      const refuse = (text: string): CallToolResult => ({ content: [{ type: 'text', text: `🚀 FAF Initialization:\n\n❌ ${text}` }], isError: true });
+
+      // The same folder rules as `faf init` (faf-cli is the source of truth),
+      // all checked before any folder is created:
+      // 1. FAF_ALLOWED_ROOTS, when set, is honoured (through symlinks).
+      try {
+        // The real folder (through symlinks): every check below runs on it.
+        targetDir = confinePath(targetDir);
+      } catch (err) {
+        if (err instanceof PathConfinementError) {return { content: [{ type: 'text', text: `PATH DENIED\n\n${err.message}` }], isError: true };}
+        throw err;
+      }
+      // 2. Never the home folder or / (faf-cli isNonProjectRoot), and never
+      //    the ~/Projects folder itself: a name that comes out empty ("!!!"),
+      //    or "." on a server whose working folder fell back to ~/Projects.
+      const { isNonProjectRoot, projectRootProblem } = await fafCli;
+      if (isNonProjectRoot(targetDir)) {
+        return refuse(`${targetDir} is your home folder or the filesystem root, not a project, so nothing was written. Pass path: the project's folder, e.g. ~/Projects/my-app.`);
+      }
+      const projectsDir = getProjectsDirectory();
+      const realProjectsDir = fs.existsSync(projectsDir) ? fs.realpathSync(projectsDir) : pathModule.resolve(projectsDir);
+      if (pathModule.resolve(targetDir) === realProjectsDir) {
+        return refuse(`${targetDir} is the folder your projects live in, not a project, so nothing was written. Pass a project name or path, e.g. ~/Projects/my-app.`);
+      }
+      // 3. A new project.faf goes only in a project's root folder (faf-cli
+      //    projectRootProblem, 8.16): a new folder outside a git repo is a
+      //    root; a subfolder of a repo without its own manifest is not. A file
+      //    already there is the user's (force replaces it).
+      const hasFaf = fs.existsSync(pathModule.join(targetDir, 'project.faf')) || fs.existsSync(pathModule.join(targetDir, '.faf'));
+      if (!hasFaf) {
+        const problem = projectRootProblem(targetDir);
+        if (problem !== null) {return refuse(`${problem} Nothing was changed.`);}
       }
 
-      const targetDir = resolution.projectPath;
-      const fafPath = resolution.fafFilePath;
-
-      // Ensure project directory exists
+      // Create the folder when it isn't there: how a new project starts from a
+      // host with no `cd`.
       if (!fs.existsSync(targetDir)) {
         fs.mkdirSync(targetDir, { recursive: true });
       }
+      const fafPath = pathModule.join(targetDir, 'project.faf');
 
       // Check if any FAF file exists and force flag
       const existingFaf = await findFafFile(targetDir);

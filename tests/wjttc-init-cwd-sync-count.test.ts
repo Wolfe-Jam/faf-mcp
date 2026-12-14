@@ -43,7 +43,7 @@ describe('#117 — faf_init {} uses the current directory', () => {
     const existed = fs.existsSync(path.join(os.homedir(), 'project.faf'));
     const r = await new FafToolHandler(adapter).callTool('faf_init', {});
     expect(r.isError).toBe(true);
-    expect(text(r)).toContain('wrote nothing');
+    expect(text(r)).toContain('nothing was written');
     expect(fs.existsSync(path.join(os.homedir(), 'project.faf'))).toBe(existed);
   });
 });
