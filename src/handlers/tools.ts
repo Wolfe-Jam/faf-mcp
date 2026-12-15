@@ -2591,6 +2591,15 @@ Use force: true to overwrite, or use faf_go / faf_human_add to modify.`
           }]
         };
       }
+      // A new project.faf goes only in a project's root folder (faf-cli
+      // projectRootProblem, 8.16), as faf_init and faf_auto write it.
+      if (!fs.existsSync(fafPath) && !fs.existsSync(path.join(cwd, '.faf'))) {
+        const { projectRootProblem } = await fafCli;
+        const problem = projectRootProblem(cwd);
+        if (problem !== null) {
+          return { content: [{ type: 'text', text: `⚡ FAF Quick\n\n❌ ${problem} Nothing was changed.` }], isError: true };
+        }
+      }
 
       // Detect project type from inputs
       const projectType = this.detectProjectTypeFromQuick(projectGoal, framework, mainLanguage ?? '');
@@ -3010,6 +3019,16 @@ Use force: true to overwrite, or use faf_go / faf_human_add to modify.`
     }
 
     const outputPath = args?.path ? this.getProjectPath(args.path) : undefined;
+
+    // A new project.faf goes only in a project's root folder (faf-cli
+    // projectRootProblem, 8.16): checked before anything is cloned.
+    if (outputPath && !fs.existsSync(pathModule.join(outputPath, 'project.faf')) && !fs.existsSync(pathModule.join(outputPath, '.faf'))) {
+      const { projectRootProblem } = await fafCli;
+      const problem = projectRootProblem(outputPath);
+      if (problem !== null) {
+        return { content: [{ type: 'text', text: `GitHub Context:\n\n❌ ${problem} Nothing was changed.` }], isError: true };
+      }
+    }
 
     try {
       // --force goes last: the engine reads url and the output path from the
