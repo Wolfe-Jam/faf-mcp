@@ -123,6 +123,72 @@ describe('#137 — faf_init follows faf init\'s folder rules (fake HOME)', () =>
     expect(fs.existsSync(path.join(projects, 'project.faf'))).toBe(false);
   });
 
+  // ── no path: the session's working folder, under the same rules ──
+  const initIn = (wd: string, args: Record<string, unknown> = {}) => {
+    const adapter = new FafEngineAdapter('native');
+    adapter.setWorkingDirectory(wd);
+    return { adapter, run: new FafToolHandler(adapter).callTool('faf_init', args) };
+  };
+
+  test('no path, working folder = home: refused, nothing written', async () => {
+    const r: any = await initIn(home).run;
+    expect(r.isError).toBe(true);
+    expect(textOf(r)).toContain('nothing was written');
+    expect(fs.existsSync(path.join(home, 'project.faf'))).toBe(false);
+  });
+
+  test('no path, working folder = /: refused', async () => {
+    const r: any = await initIn('/').run;
+    expect(r.isError).toBe(true);
+  });
+
+  test('no path, working folder = ~/Projects itself: refused', async () => {
+    const projects = path.join(home, 'Projects');
+    fs.mkdirSync(projects, { recursive: true });
+    const r: any = await initIn(projects).run;
+    expect(r.isError).toBe(true);
+    expect(fs.existsSync(path.join(projects, 'project.faf'))).toBe(false);
+  });
+
+  test('no path, working folder = a repo subfolder without a manifest: refused', async () => {
+    const repo = path.join(work, 'repo-nopath-sub');
+    fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
+    execFileSync('git', ['init', '-q', repo]);
+    fs.writeFileSync(path.join(repo, 'package.json'), '{"name":"acme-nopath","version":"1.0.0"}');
+    const r: any = await initIn(path.join(repo, 'src')).run;
+    expect(r.isError).toBe(true);
+    expect(fs.existsSync(path.join(repo, 'src', 'project.faf'))).toBe(false);
+  });
+
+  test('no path, working folder outside FAF_ALLOWED_ROOTS: PATH DENIED', async () => {
+    const outside = path.join(home, 'Projects', 'outside-nopath');
+    fs.mkdirSync(outside, { recursive: true });
+    process.env.FAF_ALLOWED_ROOTS = work;
+    try {
+      const r: any = await initIn(outside).run;
+      expect(textOf(r)).toContain('PATH DENIED');
+      expect(fs.existsSync(path.join(outside, 'project.faf'))).toBe(false);
+    } finally {
+      delete process.env.FAF_ALLOWED_ROOTS;
+    }
+  });
+
+  test('no path, a relative working folder (FAF_WORKING_DIR=rel-app) is that folder, not a project name', async () => {
+    const app = path.join(work, 'rel-app');
+    fs.mkdirSync(app, { recursive: true });
+    fs.writeFileSync(path.join(app, 'package.json'), '{"name":"rel-app","version":"1.0.0"}');
+    const prev = process.cwd();
+    process.chdir(work);
+    try {
+      const r: any = await initIn('rel-app').run;
+      expect(r.isError).toBeFalsy();
+      expect(fs.existsSync(path.join(app, 'project.faf'))).toBe(true);
+      expect(fs.existsSync(path.join(home, 'Projects', 'rel-app'))).toBe(false);
+    } finally {
+      process.chdir(prev);
+    }
+  });
+
   test('FAF_ALLOWED_ROOTS, when set, is honoured', async () => {
     process.env.FAF_ALLOWED_ROOTS = work;
     try {

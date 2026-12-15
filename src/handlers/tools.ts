@@ -906,15 +906,23 @@ export class FafToolHandler {
     // crashed faf_go. The folder rules of `faf init` are applied below; its
     // .faf-dna birth record is not (faf_dna writes that on its first call).
     try {
-      // "my-app", "~/Projects/my-app" and "/full/path" resolve as before.
-      // "~", "." and ".." are folders, not project names: home (then refused
-      // below) and the working folder.
+      // No path: the session's current directory, as the description says
+      // (#117; it used to fall back to ~/Projects/unnamed-project). "~", "."
+      // and ".." are folders, not project names. "my-app", "~/Projects/my-app"
+      // and "/full/path" resolve as before. Home, / and ~/Projects itself are
+      // refused below, as `faf init` refuses them.
       const userInput = args?.path;
-      const asFolder = userInput === '~'
-        ? os.homedir()
-        : userInput === '.' || userInput === '..'
-          ? pathModule.resolve(this.engineAdapter.getWorkingDirectory(), userInput)
-          : null;
+      const noPath = userInput === undefined || userInput === null || userInput === '';
+      // The working folder can be relative (FAF_WORKING_DIR=my-app): resolve it,
+      // so it is a folder, never read as a project name.
+      const wd = pathModule.resolve(this.engineAdapter.getWorkingDirectory());
+      const asFolder = noPath
+        ? wd
+        : userInput === '~'
+          ? os.homedir()
+          : userInput === '.' || userInput === '..'
+            ? pathModule.resolve(wd, userInput)
+            : null;
       const resolution = resolveProjectPath(asFolder ?? userInput);
 
       let targetDir = resolution.projectPath;
