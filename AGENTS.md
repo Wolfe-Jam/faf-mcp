@@ -1,10 +1,10 @@
 <!-- faf:start -->
-<!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
+<!-- faf: faf-mcp | TypeScript | mcp-stateless | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
 <!-- faf: claim=project.faf | family=FAF -->
 
 # AGENTS.md — faf-mcp
 
-The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". — TypeScript · type: mcp · v4.3.0
+The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". — TypeScript · type: mcp-stateless · v4.4.0
 
 > Authored by faf — do not edit the managed block; refresh with `faf export --agents`. Hand-written content outside the managed block is preserved.
 
@@ -83,6 +83,10 @@ Done when: `npm run lint` exits 0 · `npm run test` passes · changes committed 
 ## When stuck
 
 Ask a clarifying question, propose a short plan, or open a draft PR with notes — do not push large speculative changes to `main`.
+
+## Security & secrets
+
+- Secrets live in `.env.local`. Never read or commit them.
 
 ## Commit & PR
 

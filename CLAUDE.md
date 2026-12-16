@@ -1,5 +1,5 @@
 <!-- faf:start -->
-<!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
+<!-- faf: faf-mcp | TypeScript | mcp-stateless | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
 <!-- faf: claim=project.faf | family=FAF -->
 
 # CLAUDE.md — faf-mcp
@@ -34,7 +34,7 @@ The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for
 
 ---
 
-*STATUS: SYNC ACTIVE — 2026-12-02T17:58:30.039Z*
+*STATUS: SYNC ACTIVE — 2026-12-16T02:02:24.981Z*
 <!-- faf:end -->
 
 ## Working here
