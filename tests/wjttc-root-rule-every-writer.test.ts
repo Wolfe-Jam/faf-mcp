@@ -69,6 +69,39 @@ describe('the root rule holds for every writer of a new project.faf', () => {
     expect(fs.existsSync(target)).toBe(false);
   });
 
+  test('a leftover .faf in a repo subfolder does not switch the rule off', async () => {
+    const legacy = path.join(repo, 'legacy');
+    fs.mkdirSync(legacy, { recursive: true });
+    fs.writeFileSync(path.join(legacy, '.faf'), 'faf_version: 2.5.0\n');
+    const q: any = await handler.callTool('faf_quick', { input: 'legacy, old notes, TypeScript', path: legacy });
+    expect(q.isError).toBe(true);
+    const g: any = await handler.callTool('faf_git', { url: 'https://github.com/example-org/example-repo', path: legacy });
+    expect(g.isError).toBe(true);
+    expect(textOf(g)).toContain('Nothing was changed');
+    expect(fs.existsSync(path.join(legacy, 'project.faf'))).toBe(false);
+  });
+
+  test('faf_write refuses a new project.fafm in a repo subfolder', async () => {
+    const target = path.join(sub, 'project.fafm');
+    const r: any = await handler.callTool('faf_write', { path: target, content: 'fafm: 1\n' });
+    expect(r.isError).toBe(true);
+    expect(fs.existsSync(target)).toBe(false);
+  });
+
+  test('still allowed: a package subfolder with its own manifest, and a new folder outside git', async () => {
+    const pkg = path.join(repo, 'packages', 'tide-cli');
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.writeFileSync(path.join(pkg, 'package.json'), JSON.stringify({ name: 'tide-cli', version: '1.0.0' }));
+    const a: any = await handler.callTool('faf_quick', { input: 'tide-cli, tide tables in a terminal, TypeScript', path: pkg });
+    expect(a.isError).toBeFalsy();
+    expect(fs.existsSync(path.join(pkg, 'project.faf'))).toBe(true);
+    const outside = path.join(base, 'new-app');
+    fs.mkdirSync(outside);
+    const b: any = await handler.callTool('faf_write', { path: path.join(outside, 'project.faf'), content: 'faf_version: 3.0\nproject:\n  name: new-app\n' });
+    expect(b.isError).toBeFalsy();
+    expect(fs.existsSync(path.join(outside, 'project.faf'))).toBe(true);
+  });
+
   test('faf_write still writes other files in the subfolder', async () => {
     const target = path.join(sub, 'notes.md');
     const r: any = await handler.callTool('faf_write', { path: target, content: '# notes\n' });

@@ -2593,7 +2593,7 @@ Use force: true to overwrite, or use faf_go / faf_human_add to modify.`
       }
       // A new project.faf goes only in a project's root folder (faf-cli
       // projectRootProblem, 8.16), as faf_init and faf_auto write it.
-      if (!fs.existsSync(fafPath) && !fs.existsSync(path.join(cwd, '.faf'))) {
+      if (!fs.existsSync(fafPath)) {
         const { projectRootProblem } = await fafCli;
         const problem = projectRootProblem(cwd);
         if (problem !== null) {
@@ -3022,7 +3022,7 @@ Use force: true to overwrite, or use faf_go / faf_human_add to modify.`
 
     // A new project.faf goes only in a project's root folder (faf-cli
     // projectRootProblem, 8.16): checked before anything is cloned.
-    if (outputPath && !fs.existsSync(pathModule.join(outputPath, 'project.faf')) && !fs.existsSync(pathModule.join(outputPath, '.faf'))) {
+    if (outputPath && !fs.existsSync(pathModule.join(outputPath, 'project.faf'))) {
       const { projectRootProblem } = await fafCli;
       const problem = projectRootProblem(outputPath);
       if (problem !== null) {

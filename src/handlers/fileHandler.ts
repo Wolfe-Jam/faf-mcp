@@ -304,11 +304,10 @@ export async function handleFafWrite(args: any): Promise<CallToolResult> {
       return refuseExisting(filePath);
     }
 
-    // A new project.faf (or .faf) goes only in a project's root folder
-    // (faf-cli projectRootProblem, 8.16), as faf_init writes it.
-    const base = path.basename(filePath).toLowerCase();
-    if ((base === 'project.faf' || base === '.faf') && !existsNoFollow(filePath)) {
-      const { projectRootProblem } = await fafCli;
+    // A new project.faf, .faf or project.fafm goes only in a project's root
+    // folder (faf-cli isRootOnlyFafName + projectRootProblem, 8.16).
+    const { isRootOnlyFafName, projectRootProblem } = await fafCli;
+    if (isRootOnlyFafName(path.basename(filePath)) && !existsNoFollow(filePath)) {
       const problem = projectRootProblem(path.dirname(filePath));
       if (problem !== null) {
         return {
