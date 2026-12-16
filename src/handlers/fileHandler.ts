@@ -7,6 +7,7 @@ import type { Tool, CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import * as fsSync from 'fs';
 import * as crypto from 'crypto';
 import { confineFileOp, confineWriteOp, PathConfinementError } from '../utils/safe-path';
+import { fafCli } from '../utils/faf-cli-bridge.js';
 
 /**
  * Security validator for file paths
@@ -301,6 +302,19 @@ export async function handleFafWrite(args: any): Promise<CallToolResult> {
     const noClobber = protectedFile && !overwrite;
     if (noClobber && existsNoFollow(filePath)) {
       return refuseExisting(filePath);
+    }
+
+    // A new project.faf, .faf or project.fafm goes only in a project's root
+    // folder (faf-cli isRootOnlyFafName + projectRootProblem, 8.16).
+    const { isRootOnlyFafName, projectRootProblem } = await fafCli;
+    if (isRootOnlyFafName(path.basename(filePath)) && !existsNoFollow(filePath)) {
+      const problem = projectRootProblem(path.dirname(filePath));
+      if (problem !== null) {
+        return {
+          content: [{ type: 'text', text: `❌ ${problem} Nothing was written.` }],
+          isError: true,
+        };
+      }
     }
 
     // Create directory if needed
