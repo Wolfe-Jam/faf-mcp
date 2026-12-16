@@ -1,5 +1,5 @@
 <!-- faf:start -->
-<!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
+<!-- faf: faf-mcp | TypeScript | mcp-stateless | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
 <!-- faf: claim=project.faf | family=FAF -->
 
 # GitHub Copilot Instructions — faf-mcp

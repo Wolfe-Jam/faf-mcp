@@ -1,5 +1,5 @@
 <!-- faf: faf-mcp | TypeScript | mcp | The Interop MCP for Context — the Cursor / IDE Edition. Persistent context for Cursor, VS Code, and every MCP-compatible IDE. IANA-registered application/vnd.faf+yaml. Start with "Use FAF". -->
-<!-- faf: doc=changelog | latest=v4.3.0 | canonical=project.faf | family=FAF -->
+<!-- faf: doc=changelog | latest=v4.4.0 | canonical=project.faf | family=FAF -->
 
 # Changelog
 
@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-15 — The Project Root Edition
+
+**faf_init writes project.faf in the current folder or a project's root folder, as faf init does; faf_claude writes Copilot's instructions; faf-cli 8.17.0 inside.**
+
 ### Added
 
 - **GitHub Copilot's instructions.** `faf_claude { copilot: true }` writes `.github/copilot-instructions.md` with faf-cli's own writer, as `faf export --copilot` does, and `all` includes it (#132).
@@ -18,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`faf_init` follows `faf init`'s folder rules** ([#137](https://github.com/Wolfe-Jam/faf-mcp/issues/137)), all checked before any folder is created: `FAF_ALLOWED_ROOTS` is honoured when set; the home folder and `/` are refused, with a path to pass instead; a new project.faf goes only in a project's root folder (faf-cli's `projectRootProblem`): a new folder outside a git repo is fine, a subfolder of a repo without its own manifest is refused. A missing folder is still created. Thanks to Tongzhao Liu, whose report surfaced this.
 - **Every writer of a new project.faf follows the root rule.** `faf_quick`, `faf_git` with a `path` and `faf_write` refuse a new project.faf (and `faf_write` a new `.faf` or `project.fafm`) in a subfolder of a repo without its own manifest, as `faf_init` and `faf_auto` do; `faf_git` refuses before it clones. Nothing is written.
-- **faf-cli `^8.17.0` inside** (was `^8.13.2`). `faf_init`, `faf_auto` and `faf_git` name the project from its own manifest on every stack (8.14.0), and write its build, test and lint commands from what the repo declares, run with its own tools: `uv run pytest`, `./mvnw test`, `dotnet test` (8.15.0). The root rule above is 8.16.0's.
+- **faf-cli `^8.17.0` inside** (was `^8.13.2`). `faf_init` and `faf_auto` name the project from its own manifest on every stack (8.14.0), and write its build, test and lint commands from what the repo declares, run with its own tools: `uv run pytest`, `./mvnw test`, `dotnet test` (8.15.0). An MCP server is typed `mcp-stateless` or `mcp-database` from its manifest's dependencies (8.17.0). The root rule above is 8.16.0's.
 
 ### Fixed
 

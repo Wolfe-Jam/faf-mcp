@@ -108,7 +108,17 @@ Add to your MCP config:
 
 ---
 
-## What's New in 4.3.0 — The Same Bytes Edition
+## What's New in 4.4.0 — The Project Root Edition
+
+**faf_init writes project.faf in the current folder or a project's root folder, as faf init does; faf_claude writes Copilot's instructions; faf-cli 8.17.0 inside.**
+
+- **`faf_init` with no path writes in the current folder** (#117), as its description says. It used to write `~/Projects/unnamed-project/project.faf` and move the session there.
+- **A new project.faf only in a project root** ([#137](https://github.com/Wolfe-Jam/faf-mcp/issues/137)), as `faf init` writes it, checked before any folder is created. A new folder outside a git repo is fine; a subfolder of a repo without its own manifest is refused, and so are the home folder and `/`. `FAF_ALLOWED_ROOTS` is honoured when set. `faf_auto`, `faf_quick`, `faf_git` with a `path` and `faf_write` follow the same rule.
+- **GitHub Copilot's instructions.** `faf_claude { copilot: true }` writes `.github/copilot-instructions.md`, and `all` includes it.
+- **faf-cli 8.17.0 inside.** `faf_init` and `faf_auto` take the project's name from its own manifest on every stack; its build, test and lint commands are the ones the repo declares (`uv run pytest`, `./mvnw test`, `dotnet test`); an MCP server is typed `mcp-stateless` or `mcp-database` from its dependencies.
+- **Fixed:** `faf_sync` counts each field once, in the dry run and on apply (#119).
+
+## 4.3.0 — The Same Bytes Edition
 
 **faf-mcp as faf-cli's twin: same finder, reader, names and writers.**
 
@@ -198,8 +208,8 @@ faf-mcp runs locally over stdio. Point your IDE at one of these commands.
 
 | Method | Command |
 |--------|---------|
-| **npm** | `npx faf-mcp` |
 | **Bun** | `bunx faf-mcp` |
+| **Node** | `npx faf-mcp` |
 
 ---
 
@@ -222,7 +232,7 @@ It detects the stack from `package.json` and the repo, writes `project.faf` and 
 1 suggestion for the goal and the six W's (README.md) — confirm it in faf_go
 ```
 
-`faf_init` creates an empty `project.faf` instead, with no detection.
+`faf_init` writes only `project.faf` (detected, no CLAUDE.md), in the current folder or the path you give; a new one only in a project's root folder.
 
 ### See what's missing
 
@@ -358,7 +368,7 @@ The 15 Core tools, shown by default:
 
 | Tool | Purpose |
 |------|---------|
-| `faf_init` | Create a new `project.faf` (use `faf_auto` to fill an existing one) |
+| `faf_init` | Create a new `project.faf` in the current folder or a project's root folder (use `faf_auto` to fill an existing one) |
 | `faf_auto` | One-call setup: init or merge, stack detection, CLAUDE.md, score |
 | `faf_go` | The goal and six W's: each empty one with faf-cli's suggestion and its source, for you to confirm; only what you confirm is written |
 | `faf_score` | AI-readiness score (0-100%) and tier; `details:true` adds a slot-by-slot breakdown |
